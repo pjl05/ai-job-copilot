@@ -135,8 +135,8 @@ def ensure_model_available(parent: QWidget | None = None, model_name: str = 'sma
             parent,
             '缺少语音模型',
             '没有找到语音模型，并且当前程序不是带更新公钥的正式构建。\n\n'
-            '开发环境请把模型放到项目的 models\\small；正式版本请使用 '
-            'build-update.ps1 构建。',
+            '开发环境请运行 python download_model.py 一键下载，或将模型放入项目的 '
+            'models\\small；正式版本请使用 build-update.ps1 构建。',
         )
         return False
 

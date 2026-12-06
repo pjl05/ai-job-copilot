@@ -4,6 +4,8 @@ AI 驱动的求职简历工作台：集成了**个人知识库、从 0 引导式
 
 本项目采用 **MIT License** 开源，支持**平台默认模型配额模式**与**用户自带 API Key（BYOK）双模式**运行。
 
+> 📘 **详细使用手册文档**：[飞书在线使用手册](https://lcnm792yr1ai.feishu.cn/wiki/YTy9wEgB9iu40Skr2iKcVvQgnLc)
+
 ---
 
 ## 一、项目架构

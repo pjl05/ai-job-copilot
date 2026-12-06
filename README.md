@@ -52,17 +52,7 @@
 - **岗位 JD 匹配流水线（SSE 实时流）**：上传岗位截图或文本 JD，自动提取核心要求，输出匹配度评分、短板分析、定向改写建议及专属面试准备指南。
 - **Chrome MV3 网申包助手**：自动抽取个人网申字段，在任意招聘官网侧边栏一键检索与复制填入。
 
-<p align="center">
-  <img src="./resume-craft-ai/frontend/src/assets/docs/images/2-简历画布06-三级视图.jpg" width="92%"
-       alt="简历画布三级视图：原版简历预览、AI 区域拆解与结构化评分">
-</p>
-
-<p align="center">
-  <img src="./resume-craft-ai/frontend/src/assets/docs/images/5-岗位匹配02-列表页.jpg" width="92%"
-       alt="岗位匹配深读列表页：支持上传岗位截图与匹配历史回溯">
-</p>
-
-📖 详细架构、环境变量与部署指南：[**查看 `resume-craft-ai/README.md`**](./resume-craft-ai/README.md)
+📖 开发与部署文档：[**查看 `resume-craft-ai/README.md`**](./resume-craft-ai/README.md) · 📘 详细使用手册：[**飞书在线使用手册**](https://lcnm792yr1ai.feishu.cn/wiki/YTy9wEgB9iu40Skr2iKcVvQgnLc)
 
 ---
 
@@ -74,7 +64,7 @@
 - **AI 公司洞察 & 岗位匹配**：点击任意公司即可调用 AI 分析主营业务类型、适合投递的技术栈/岗位方向，并结合个人简历给出匹配评估与收藏管理。
 - **三模式灵活运行**：支持**服务端 `.env` 直连**、**浏览器端 BYOK 自定义模型**与**平台激活码模式**，无许可证服务器也可独立部署。
 
-📖 详细部署与配置指南：[**查看 `company-radar-map/README.md`**](./company-radar-map/README.md)
+📖 开发与部署文档：[**查看 `company-radar-map/README.md`**](./company-radar-map/README.md) · 📘 详细使用手册：[**飞书在线使用手册**](https://lcnm792yr1ai.feishu.cn/wiki/YpUEw64gjiuwAkk85nochNBInag)
 
 ---
 
@@ -88,7 +78,7 @@
   - `Ctrl + W`（通用技术问答）：快速整理简答、概念辨析与填空笔记。
   - `Ctrl + R`（选择解析）：右下角透明微浮层展示精简结果，支持字体、颜色、透明度与停留时长实时预览。
 
-📖 编译打包与配置指南：[**查看 `algo-hotkey-assistant/README.md`**](./algo-hotkey-assistant/README.md)
+📖 编译打包与配置指南：[**查看 `algo-hotkey-assistant/README.md`**](./algo-hotkey-assistant/README.md) · 📘 详细使用手册：[**飞书在线使用手册**](https://lcnm792yr1ai.feishu.cn/wiki/HFgcwwQ3winH8hknxilc3xPpn5d)
 
 ---
 
@@ -100,7 +90,7 @@
 - **上下文背景记忆与热词提取**：预先分析个人资料、岗位描述或学习主题，自动提取专有名词热词提升识别准确率。
 - **悬浮窗展示与热键控制**：`Ctrl + Space` 控制单轮采集与整合回答，支持字号、描边、行宽、透明度调节与一键「测试连接」。
 
-📖 本地语音模型准备与运行指南：[**查看 `voice-copilot-assistant/README.md`**](./voice-copilot-assistant/README.md)
+📖 本地语音模型准备与运行指南：[**查看 `voice-copilot-assistant/README.md`**](./voice-copilot-assistant/README.md) · 📘 详细使用手册：[**飞书在线使用手册**](https://lcnm792yr1ai.feishu.cn/wiki/UgBPwGYFIiHwdvkMhxacrTvrn0c)
 
 ---
 
@@ -219,7 +209,7 @@ cd voice-copilot-assistant
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-# 按子目录 README 将 faster-whisper small 语音模型放入 models/small/
+python download_model.py      # 一键下载 Whisper small 模型到 models/small（优先国内镜像）
 python main.py
 ```
 

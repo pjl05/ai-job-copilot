@@ -2,6 +2,8 @@
 
 开源实时语音识别与 AI 悬浮助手，面向模拟面试、技术学习与语音笔记等场景。
 
+> 📘 **详细使用手册文档**：[飞书在线使用手册](https://lcnm792yr1ai.feishu.cn/wiki/UgBPwGYFIiHwdvkMhxacrTvrn0c)
+
 程序支持在本地通过 Whisper 实时将麦克风或系统音频转为文字，并调用大语言模型生成简洁回答，以无边框悬浮文字形式置顶展示在屏幕上（Windows 10/11 下默认启用屏幕共享捕获排除与区域裁剪）。
 
 ## 核心特性
@@ -42,17 +44,20 @@
 
 本仓库不包含数百 MB 的 Whisper 模型权重文件。通过源码直接运行时（普通源码运行未携带签名公钥，不会自动从 OSS 下载模型），请提前准备 `faster-whisper` 的 `small` 语音识别模型（CTranslate2 格式）：
 
-1. 下载完整 `faster-whisper-small` 模型目录（以下方式任选其一，目录中须包含 `model.bin`、`config.json`、`tokenizer.json`、`vocabulary.txt` 等文件）：
-   - **HuggingFace**：从 [`Systran/faster-whisper-small`](https://huggingface.co/Systran/faster-whisper-small) 下载，例如：
+1. **方式一：一键脚本下载（推荐，纯 Python 标准库实现，无需额外依赖）**
+   - 默认优先从国内镜像 `hf-mirror.com` 下载，失败时自动回退至 HuggingFace 官方源，自动跳过已存在的完整文件：
      ```powershell
-     pip install -U huggingface_hub
-     huggingface-cli download Systran/faster-whisper-small --local-dir models\small
+     python download_model.py
+     # 如需强制走 HuggingFace 官方源：python download_model.py --source huggingface
+     # 如需重新覆盖下载：python download_model.py --force
      ```
-   - **ModelScope（国内镜像推荐）**：下载 `Systran/faster-whisper-small`（或 `modelscope` CLI 下载到 `models\small`）。
-2. 确认模型文件放置在项目目录的 `models\small\` 下，结构如下：
+2. **方式二：手动下载放置**
+   - 从 HuggingFace [`Systran/faster-whisper-small`](https://huggingface.co/Systran/faster-whisper-small) 或国内 ModelScope 下载完整目录（包含 `model.bin`、`config.json`、`tokenizer.json`、`vocabulary.txt`），放入 `models\small\`。
+3. 确认模型文件放置结构如下：
    ```text
    voice-copilot-assistant\
    ├── main.py
+   ├── download_model.py
    └── models\
        └── small\
            ├── config.json
@@ -68,7 +73,7 @@
 ### 环境要求
 
 - **操作系统与 Python**：因依赖 `pyaudiowpatch`（Windows WASAPI 系统回环音频采集）及 Win32 特性（`SetWindowDisplayAffinity` 捕获排除、窗口区域裁剪、`RegisterHotKey` 全局快捷键、`AppUserModelID` 等），完整运行需 **Windows 10/11 (Python 3.11+)**（推荐 Python 3.11 x64）。
-- **语音识别模型**：已按上方步骤准备好 `models\small\` 模型文件。
+- **语音识别模型**：已通过 `python download_model.py` 或手动方式准备好 `models\small\` 模型文件。
 - **AI 服务**：准备好云端大模型 API Key（如 DeepSeek、OpenAI、通义千问、Kimi、硅基流动），或平台激活码。
 
 ### 安装依赖并启动（Windows PowerShell）
@@ -79,6 +84,7 @@ python -m venv venv
 .\venv\Scripts\Activate.ps1
 
 pip install -r requirements.txt
+python download_model.py
 python main.py
 ```
 

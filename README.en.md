@@ -44,12 +44,7 @@
 - **JD Matching Pipeline (SSE Streaming)**: Upload job descriptions or screenshots to extract key requirements, get match scores, tailored rewrite suggestions, and custom interview prep guides.
 - **Chrome MV3 Autofill Extension**: Extract and copy application profile fields directly inside any hiring portal sidebar.
 
-<p align="center">
-  <img src="./resume-craft-ai/frontend/src/assets/docs/images/2-简历画布06-三级视图.jpg" width="92%"
-       alt="Resume workspace three-column canvas with live preview, AI section breakdown, and scoring">
-</p>
-
-📖 Details: [`resume-craft-ai/README.md`](./resume-craft-ai/README.md)
+📖 Dev & Deploy Docs: [`resume-craft-ai/README.md`](./resume-craft-ai/README.md) · 📘 User Manual: [Feishu Wiki](https://lcnm792yr1ai.feishu.cn/wiki/YTy9wEgB9iu40Skr2iKcVvQgnLc)
 
 ---
 
@@ -59,7 +54,7 @@
 - **AI Company & Role Fit Analysis**: Click any company for instant AI insights on business focus, suitable engineering roles, and personalized fit scoring.
 - **3 Flexible AI Modes**: Server `.env` direct key, browser-stored BYOK custom endpoint, or hosted license token.
 
-📖 Details: [`company-radar-map/README.md`](./company-radar-map/README.md)
+📖 Dev & Deploy Docs: [`company-radar-map/README.md`](./company-radar-map/README.md) · 📘 User Manual: [Feishu Wiki](https://lcnm792yr1ai.feishu.cn/wiki/YpUEw64gjiuwAkk85nochNBInag)
 
 ---
 
@@ -71,7 +66,7 @@
   - `Ctrl + W` (General Q&A): Concise technical answers and study notes.
   - `Ctrl + R` (Quick Choice Overlay): Subtle customizable bottom-right overlay with live appearance preview.
 
-📖 Details: [`algo-hotkey-assistant/README.md`](./algo-hotkey-assistant/README.md)
+📖 Dev & Build Docs: [`algo-hotkey-assistant/README.md`](./algo-hotkey-assistant/README.md) · 📘 User Manual: [Feishu Wiki](https://lcnm792yr1ai.feishu.cn/wiki/HFgcwwQ3winH8hknxilc3xPpn5d)
 
 ---
 
@@ -81,7 +76,9 @@
 - **Context Pre-Analysis & Session Memory**: Pre-analyze resumes, job descriptions, or study topics before starting a mock interview or meeting session.
 - **Built-in Connection Tester & Presets**: Configure DeepSeek, OpenAI, Qwen, Kimi, or SiliconFlow directly in the Qt settings panel (full audio loopback & overlay protection runs on Windows 10/11).
 
-📖 Details: [`voice-copilot-assistant/README.md`](./voice-copilot-assistant/README.md)
+- **One-Command Local ASR Setup**: Run `python download_model.py` inside `voice-copilot-assistant` to download the `faster-whisper-small` speech model into `models/small/`.
+
+📖 Dev & Setup Docs: [`voice-copilot-assistant/README.md`](./voice-copilot-assistant/README.md) · 📘 User Manual: [Feishu Wiki](https://lcnm792yr1ai.feishu.cn/wiki/UgBPwGYFIiHwdvkMhxacrTvrn0c)
 
 ---
 
