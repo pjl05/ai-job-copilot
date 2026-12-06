@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.svg" width="148" alt="AI Job Copilot Logo">
+  <img src="./assets/logo.svg" width="140" alt="AI Job Copilot Logo">
 </p>
 
 <p align="center">
@@ -7,11 +7,11 @@
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-1b1b18?style=flat-square&labelColor=1b1b18"></a>
-  <a href="https://github.com/pjl05/ai-job-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pjl05/ai-job-copilot?style=flat-square&color=2868b7&labelColor=1b1b18"></a>
-  <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Ollama-2868b7?style=flat-square&labelColor=1b1b18">
-  <img alt="Stack Web" src="https://img.shields.io/badge/Web-Vue3%20%2B%20FastAPI%20%2B%20Next.js-1b1b18?style=flat-square&labelColor=1b1b18">
-  <img alt="Stack Desktop" src="https://img.shields.io/badge/Desktop-Rust%20Tauri%20%2B%20PyQt6%20Whisper-1b1b18?style=flat-square&labelColor=1b1b18">
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-161616?style=flat-square&labelColor=161616"></a>
+  <a href="https://github.com/pjl05/ai-job-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pjl05/ai-job-copilot?style=flat-square&color=223BFF&labelColor=161616"></a>
+  <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Ollama-223BFF?style=flat-square&labelColor=161616">
+  <img alt="Stack Web" src="https://img.shields.io/badge/Web-Vue3%20%2B%20FastAPI%20%2B%20Next.js-161616?style=flat-square&labelColor=161616">
+  <img alt="Stack Desktop" src="https://img.shields.io/badge/Desktop-Rust%20Tauri%20%2B%20PyQt6%20Whisper-161616?style=flat-square&labelColor=161616">
 </p>
 
 <h1 align="center">AI Job Copilot：全链路开源 AI 求职与效率工具套件</h1>
@@ -22,17 +22,17 @@
 </p>
 
 <p align="center">
-  <img src="./resume-craft-ai/frontend/src/assets/docs/images/2-简历画布06-三级视图.jpg" width="100%"
-       alt="AI Job Copilot - 简历求职工作台三级视图：原版简历预览、AI 区域拆解与结构化评分">
+  <img src="./assets/hero-banner.jpg" width="100%"
+       alt="AI Job Copilot 全景介绍：FResume 简历工作台、魔法图找公司、魔法笔刷题助手、魔法面语音助手">
 </p>
 
 ## 快速直达
 
 <p align="center">
-  <a href="#1-resume-craft-ai-简历求职工作台"><img alt="FResume" src="https://img.shields.io/badge/01-简历求职工作台-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
-  <a href="#2-company-radar-map-找公司雷达地图"><img alt="Company Map" src="https://img.shields.io/badge/02-找公司雷达地图-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
-  <a href="#3-algo-hotkey-assistant-桌面刷题与问答助手"><img alt="AlgoAssistant" src="https://img.shields.io/badge/03-桌面刷题与问答助手-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
-  <a href="#4-voice-copilot-assistant-实时语音-ai-悬浮助手"><img alt="Face Assistant" src="https://img.shields.io/badge/04-实时语音悬浮助手-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
+  <a href="#1-resume-craft-ai-简历求职工作台"><img alt="FResume" src="https://img.shields.io/badge/01-简历求职工作台-223BFF?style=for-the-badge&labelColor=161616"></a>
+  <a href="#2-company-radar-map-找公司雷达地图"><img alt="Company Map" src="https://img.shields.io/badge/02-找公司雷达地图-223BFF?style=for-the-badge&labelColor=161616"></a>
+  <a href="#3-algo-hotkey-assistant-桌面刷题与问答助手"><img alt="AlgoAssistant" src="https://img.shields.io/badge/03-桌面刷题与问答助手-223BFF?style=for-the-badge&labelColor=161616"></a>
+  <a href="#4-voice-copilot-assistant-实时语音-ai-悬浮助手"><img alt="Face Assistant" src="https://img.shields.io/badge/04-实时语音悬浮助手-223BFF?style=for-the-badge&labelColor=161616"></a>
 </p>
 
 <p align="center">
@@ -51,6 +51,11 @@
 - **三级简历画布 & 区域对话润色**：左侧原版 PDF/DOCX 预览，右侧按模块拆解评分，支持针对单一经历多轮追问改写与一页纸智能压缩。
 - **岗位 JD 匹配流水线（SSE 实时流）**：上传岗位截图或文本 JD，自动提取核心要求，输出匹配度评分、短板分析、定向改写建议及专属面试准备指南。
 - **Chrome MV3 网申包助手**：自动抽取个人网申字段，在任意招聘官网侧边栏一键检索与复制填入。
+
+<p align="center">
+  <img src="./resume-craft-ai/frontend/src/assets/docs/images/2-简历画布06-三级视图.jpg" width="92%"
+       alt="简历画布三级视图：原版简历预览、AI 区域拆解与结构化评分">
+</p>
 
 <p align="center">
   <img src="./resume-craft-ai/frontend/src/assets/docs/images/5-岗位匹配02-列表页.jpg" width="92%"

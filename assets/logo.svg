@@ -1,62 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
-  <defs>
-    <linearGradient id="bgGrad" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0B1324"/>
-      <stop offset="55%" stop-color="#13294B"/>
-      <stop offset="100%" stop-color="#1E4B8F"/>
-    </linearGradient>
-    <radialGradient id="glowTopRight" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
-                    gradientTransform="translate(188 64) rotate(135) scale(140)">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glowBottomLeft" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
-                    gradientTransform="translate(68 192) rotate(-45) scale(120)">
-      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="borderGrad" x1="16" y1="16" x2="240" y2="240" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.55"/>
-      <stop offset="50%" stop-color="#93C5FD" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.45"/>
-    </linearGradient>
-    <linearGradient id="wingGrad" x1="72" y1="54" x2="184" y2="198" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="65%" stop-color="#DBEAFE"/>
-      <stop offset="100%" stop-color="#93C5FD"/>
-    </linearGradient>
-    <linearGradient id="accentWingGrad" x1="88" y1="128" x2="170" y2="202" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-    <linearGradient id="sparkleGrad" x1="164" y1="48" x2="206" y2="90" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F0F9FF"/>
-      <stop offset="55%" stop-color="#7DD3FC"/>
-      <stop offset="100%" stop-color="#38BDF8"/>
-    </linearGradient>
-  </defs>
+  <!-- Matte Charcoal Squircle (matches hero banner canvas with crisp hairline edge for dark/light GitHub) -->
+  <rect x="6" y="6" width="244" height="244" rx="54" fill="#161616" stroke="#303030" stroke-width="2.5"/>
 
-  <!-- Outer Rounded Squircle -->
-  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bgGrad)"/>
-  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#glowTopRight)"/>
-  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#glowBottomLeft)"/>
-  <rect x="9" y="9" width="238" height="238" rx="55" stroke="url(#borderGrad)" stroke-width="2"/>
+  <!-- Briefcase Top Handle Arch in Klein Blue (#223BFF) -->
+  <path d="M94 82V70C94 62.268 100.268 56 108 56H148C155.732 56 162 62.268 162 70V82"
+        stroke="#223BFF" stroke-width="18" stroke-linecap="butt" stroke-linejoin="round"/>
 
-  <!-- Subtle Orbital Ring & 4-Tool Corner Nodes -->
-  <circle cx="128" cy="132" r="74" stroke="#60A5FA" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="4 6"/>
-  <circle cx="62" cy="66" r="4" fill="#60A5FA" fill-opacity="0.45"/>
-  <circle cx="62" cy="194" r="4" fill="#38BDF8" fill-opacity="0.45"/>
-  <circle cx="194" cy="194" r="4" fill="#60A5FA" fill-opacity="0.45"/>
+  <!-- Main Minimalist Loop in Warm Off-White (#F4F3EE) -->
+  <path d="M154 194H88A32 32 0 0 1 56 162V134A32 32 0 0 1 88 102H168A32 32 0 0 1 200 134V148"
+        stroke="#F4F3EE" stroke-width="26" stroke-linecap="butt"/>
 
-  <!-- Central Copilot Wing / Compass Arrow -->
-  <path d="M128 54L188 184C190.4 189.2 185 194.6 179.8 192.2L134 170.8C130.2 169 125.8 169 122 170.8L76.2 192.2C71 194.6 65.6 189.2 68 184L128 54Z"
-        fill="url(#wingGrad)"/>
-
-  <!-- Inner Fold / Forward Thrust Cutout -->
-  <path d="M128 104L157 175.5C157.8 177.5 155.8 179.4 153.8 178.4L133.2 168.4C129.9 166.8 126.1 166.8 122.8 168.4L102.2 178.4C100.2 179.4 98.2 177.5 99 175.5L128 104Z"
-        fill="url(#accentWingGrad)"/>
-
-  <!-- AI 4-Point Sparkle -->
-  <path d="M186 46L191.2 60.8L206 66L191.2 71.2L186 86L180.8 71.2L166 66L180.8 60.8L186 46Z"
-        fill="url(#sparkleGrad)"/>
+  <!-- Segmented Bottom-Right Corner Arc in Electric Volt (#D8FF00) -->
+  <path d="M200 158V162A32 32 0 0 1 168 194H164"
+        stroke="#D8FF00" stroke-width="26" stroke-linecap="butt"/>
 </svg>

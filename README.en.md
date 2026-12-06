@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.svg" width="148" alt="AI Job Copilot Logo">
+  <img src="./assets/logo.svg" width="140" alt="AI Job Copilot Logo">
 </p>
 
 <p align="center">
@@ -7,11 +7,11 @@
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-1b1b18?style=flat-square&labelColor=1b1b18"></a>
-  <a href="https://github.com/pjl05/ai-job-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pjl05/ai-job-copilot?style=flat-square&color=2868b7&labelColor=1b1b18"></a>
-  <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Ollama-2868b7?style=flat-square&labelColor=1b1b18">
-  <img alt="Stack Web" src="https://img.shields.io/badge/Web-Vue3%20%2B%20FastAPI%20%2B%20Next.js-1b1b18?style=flat-square&labelColor=1b1b18">
-  <img alt="Stack Desktop" src="https://img.shields.io/badge/Desktop-Rust%20Tauri%20%2B%20PyQt6%20Whisper-1b1b18?style=flat-square&labelColor=1b1b18">
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-161616?style=flat-square&labelColor=161616"></a>
+  <a href="https://github.com/pjl05/ai-job-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pjl05/ai-job-copilot?style=flat-square&color=223BFF&labelColor=161616"></a>
+  <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Ollama-223BFF?style=flat-square&labelColor=161616">
+  <img alt="Stack Web" src="https://img.shields.io/badge/Web-Vue3%20%2B%20FastAPI%20%2B%20Next.js-161616?style=flat-square&labelColor=161616">
+  <img alt="Stack Desktop" src="https://img.shields.io/badge/Desktop-Rust%20Tauri%20%2B%20PyQt6%20Whisper-161616?style=flat-square&labelColor=161616">
 </p>
 
 <h1 align="center">AI Job Copilot: Open-Source Full-Stack Career & Productivity Suite</h1>
@@ -22,17 +22,17 @@
 </p>
 
 <p align="center">
-  <img src="./resume-craft-ai/frontend/src/assets/docs/images/2-简历画布06-三级视图.jpg" width="100%"
-       alt="AI Job Copilot - Resume workspace three-column canvas with live preview, AI section breakdown, and scoring">
+  <img src="./assets/hero-banner.jpg" width="100%"
+       alt="AI Job Copilot Overview: FResume Workspace, Company Radar Map, Algo Hotkey Assistant, and Voice Copilot">
 </p>
 
 ## Modules
 
 <p align="center">
-  <a href="#1-resume-craft-ai--ai-resume--application-workspace"><img alt="FResume" src="https://img.shields.io/badge/01-Resume%20Workspace-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
-  <a href="#2-company-radar-map--lbs-company-discovery-pwa"><img alt="Company Map" src="https://img.shields.io/badge/02-Company%20Radar%20Map-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
-  <a href="#3-algo-hotkey-assistant--lightweight-desktop-hotkey-helper"><img alt="AlgoAssistant" src="https://img.shields.io/badge/03-Algo%20Hotkey%20Helper-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
-  <a href="#4-voice-copilot-assistant--local-asr--ai-overlay"><img alt="Face Assistant" src="https://img.shields.io/badge/04-Voice%20AI%20Copilot-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
+  <a href="#1-resume-craft-ai--ai-resume--application-workspace"><img alt="FResume" src="https://img.shields.io/badge/01-Resume%20Workspace-223BFF?style=for-the-badge&labelColor=161616"></a>
+  <a href="#2-company-radar-map--lbs-company-discovery-pwa"><img alt="Company Map" src="https://img.shields.io/badge/02-Company%20Radar%20Map-223BFF?style=for-the-badge&labelColor=161616"></a>
+  <a href="#3-algo-hotkey-assistant--lightweight-desktop-hotkey-helper"><img alt="AlgoAssistant" src="https://img.shields.io/badge/03-Algo%20Hotkey%20Helper-223BFF?style=for-the-badge&labelColor=161616"></a>
+  <a href="#4-voice-copilot-assistant--local-asr--ai-overlay"><img alt="Face Assistant" src="https://img.shields.io/badge/04-Voice%20AI%20Copilot-223BFF?style=for-the-badge&labelColor=161616"></a>
 </p>
 
 ---
@@ -43,6 +43,11 @@
 - **Three-Column Resume Canvas**: Original PDF/DOCX preview paired with modular AI scoring, section-by-section conversational rewriting, and smart one-page compression.
 - **JD Matching Pipeline (SSE Streaming)**: Upload job descriptions or screenshots to extract key requirements, get match scores, tailored rewrite suggestions, and custom interview prep guides.
 - **Chrome MV3 Autofill Extension**: Extract and copy application profile fields directly inside any hiring portal sidebar.
+
+<p align="center">
+  <img src="./resume-craft-ai/frontend/src/assets/docs/images/2-简历画布06-三级视图.jpg" width="92%"
+       alt="Resume workspace three-column canvas with live preview, AI section breakdown, and scoring">
+</p>
 
 📖 Details: [`resume-craft-ai/README.md`](./resume-craft-ai/README.md)
 
