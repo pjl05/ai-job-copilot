@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./resume-craft-ai/frontend/public/logo.png" width="76" alt="AI Job Copilot Logo">
+  <img src="./assets/logo.svg" width="148" alt="AI Job Copilot Logo">
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 
 <p align="center">
   <b>一套打通「简历精修与网申 → 公司探索 → 刷题问答 → 实时语音学习辅助」的全栈 AI 工具合集。</b><br>
-  历经真实竞赛（1 万元奖金）与商业化上线（2 个月 3 万元营收）验证后全面开源，原生支持 <b>BYOK 自定义大模型 / 本地 Ollama</b> 与 <b>免配置托管激活码</b> 双轨运行。
+  历经真实竞赛获奖与上线运营（累计服务 <b>6,000+</b> 用户）验证后全面开源，原生支持 <b>BYOK 自定义大模型 / 本地 Ollama</b> 与 <b>免配置托管激活码</b> 双轨运行。
 </p>
 
 <p align="center">

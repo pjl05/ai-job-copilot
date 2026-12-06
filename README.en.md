@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./resume-craft-ai/frontend/public/logo.png" width="76" alt="AI Job Copilot Logo">
+  <img src="./assets/logo.svg" width="148" alt="AI Job Copilot Logo">
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 
 <p align="center">
   <b>An end-to-end AI suite covering resume crafting & job autofill, company radar discovery, desktop coding/Q&A hotkeys, and local Whisper voice assistance.</b><br>
-  Battle-tested in competitions and live production, now fully open-sourced with native <b>BYOK (OpenAI-compatible / local Ollama)</b> and optional hosted license support.
+  Battle-tested in competitions and live production with <b>6,000+ users</b>, now fully open-sourced with native <b>BYOK (OpenAI-compatible / local Ollama)</b> and optional hosted license support.
 </p>
 
 <p align="center">
