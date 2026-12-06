@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-161616?style=flat-square&labelColor=161616"></a>
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Non--Commercial-161616?style=flat-square&labelColor=161616"></a>
   <a href="https://github.com/pjl05/ai-job-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pjl05/ai-job-copilot?style=flat-square&color=223BFF&labelColor=161616"></a>
   <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Qwen%20%7C%20Kimi-223BFF?style=flat-square&labelColor=161616">
   <img alt="Stack Web" src="https://img.shields.io/badge/Web-Vue3%20%2B%20FastAPI%20%2B%20Next.js-161616?style=flat-square&labelColor=161616">
@@ -123,6 +123,11 @@ Each subproject is self-contained—follow the `README.md` inside each folder (`
 - **Are my API keys uploaded to any third-party server?** No. Desktop apps store keys locally in your user config directory; web apps store keys in your browser's `localStorage` and forward them statelessly without persistence or logging.
 - **Intended Use & Compliance:** `algo-hotkey-assistant` and `voice-copilot-assistant` are built as study, mock-interview practice, and real-time voice note-taking tools. Always comply with the rules of your school, employer, or testing platform.
 
-## License
+## License & Usage Terms
 
-Released under the [MIT License](./LICENSE). If you find this suite helpful, a **Star ⭐** is always appreciated!
+This project is released under the [Non-Commercial Personal Use License](./LICENSE). **Personal use and free sharing with friends only — strictly no personal profit or commercial use:**
+
+- **Allowed**: Self-hosting, local builds, personal study/modification, and recommending or sharing the repository **free of charge** with friends for their own personal use.
+- **Prohibited**: Any form of monetization or commercial use, including selling source code/installers/activation codes, operating paid SaaS/hosted services, offering paid deployment/setup services, or bundling into paid courses/communities without prior written permission from the author.
+
+If you find this suite helpful, a **Star ⭐** is always appreciated!

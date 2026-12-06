@@ -90,7 +90,7 @@ algo-hotkey-assistant/
 ├── choice.html              # 选择题答案浮层页面
 ├── package.json             # pnpm 脚本（dev / build / tauri）与 CLI 依赖
 ├── pnpm-lock.yaml
-├── LICENSE                  # MIT License
+├── LICENSE                  # 非商业个人使用协议（仅限自用，禁止盈利）
 ├── LICENSE_SETUP.md         # 许可证与平台模式接入说明
 └── USER_GUIDE.md            # 详细用户使用手册
 ```
@@ -156,4 +156,4 @@ algo-hotkey-assistant/
 
 ## 开源协议
 
-本项目基于 [MIT License](LICENSE) 开源。请仅在合法合规的学习、刷题训练与日常技术开发场景中使用本工具。
+本项目基于 [非商业个人使用协议](LICENSE) 开源：**仅限个人自用、学习研究及无偿推荐给朋友自己使用，严禁用于任何个人盈利或商业用途（包括倒卖源码/安装包/激活码或收费打包分发）。** 请仅在合法合规的学习、刷题训练与日常技术开发场景中使用本工具。

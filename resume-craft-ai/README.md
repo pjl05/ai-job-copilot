@@ -2,7 +2,7 @@
 
 AI 驱动的求职简历工作台：集成了**个人知识库、从 0 引导式生成简历、简历区域拆解与对话润色、岗位 JD 匹配与定向改写、面试指南生成、网申包自动提取及 Chrome 浏览器网申助手**。
 
-本项目采用 **MIT License** 开源，支持**平台默认模型配额模式**与**用户自带 API Key（BYOK）双模式**运行。
+本项目采用 **非商业个人使用协议**（[LICENSE](./LICENSE)）开源：**仅限个人自用、学习研究及无偿推荐给朋友自己使用，严禁用于任何形式的个人盈利或商业用途**；支持**平台默认模型配额模式**与**用户自带 API Key（BYOK）双模式**运行。
 
 > 📘 **详细使用手册文档**：[飞书在线使用手册](https://lcnm792yr1ai.feishu.cn/wiki/YTy9wEgB9iu40Skr2iKcVvQgnLc)
 
@@ -18,7 +18,7 @@ resume-craft-ai/
 ├── back/              # FastAPI 后端（SQLAlchemy Async + MySQL + Redis + LangChain）
 ├── extension/         # Chrome 扩展（Manifest V3 侧边栏网申包助手）
 ├── server_fonts/      # 服务端文档渲染字体资源（用于 LibreOffice PDF/图片转换）
-└── LICENSE            # MIT 开源协议
+└── LICENSE            # 非商业个人使用协议（仅限自用，禁止盈利）
 ```
 
 ### 1. Web 前端（`frontend/`）

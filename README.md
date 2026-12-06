@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-161616?style=flat-square&labelColor=161616"></a>
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Non--Commercial-161616?style=flat-square&labelColor=161616"></a>
   <a href="https://github.com/pjl05/ai-job-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pjl05/ai-job-copilot?style=flat-square&color=223BFF&labelColor=161616"></a>
   <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Qwen%20%7C%20Kimi-223BFF?style=flat-square&labelColor=161616">
   <img alt="Stack Web" src="https://img.shields.io/badge/Web-Vue3%20%2B%20FastAPI%20%2B%20Next.js-161616?style=flat-square&labelColor=161616">
@@ -132,7 +132,7 @@ ai-job-copilot/
 ├── algo-hotkey-assistant/     # 桌面刷题与问答效率助手（Rust + Tauri）
 ├── voice-copilot-assistant/   # 实时语音识别与 AI 悬浮助手（Python + PyQt6 + faster-whisper）
 ├── .gitignore
-├── LICENSE                    # MIT License
+├── LICENSE                    # 非商业个人使用协议（仅限自用，禁止盈利）
 └── README.md
 ```
 
@@ -236,6 +236,17 @@ python main.py
 
 ---
 
-## 开源协议
+## 开源说明与使用协议（必读）
 
-本项目基于 [MIT License](./LICENSE) 开源。如果这套工具对你学习 AI 全栈开发或求职准备有帮助，欢迎点一颗 **Star ⭐** 支持！
+本项目基于 [非商业个人使用协议](./LICENSE) 开源，**仅限个人学习、自用及无偿推荐给朋友自己使用，严禁用于任何个人盈利或商业用途**：
+
+- **✅ 允许使用**：
+  - 自己拉取源码、本地部署或编译后个人使用；
+  - 用于个人学习、技术研究或二次开发自用；
+  - **无偿**将仓库分享、推荐给朋友或同学自己使用。
+- **❌ 严禁行为**：
+  - 严禁直接或变相**倒卖源码、安装包、镜像或激活码**进行个人盈利；
+  - 严禁基于本项目搭建**收费网站 / SaaS 服务**、提供**收费代部署 / 代安装**，或打包进**付费社群 / 付费课程**售卖；
+  - 严禁去除原作者标识后二次包装对外售卖。
+
+> 如果这套工具对你学习 AI 全栈开发或求职准备有帮助，欢迎点一颗 **Star ⭐** 支持并无偿分享给需要的朋友！如需商业合作或企业授权，请联系原作者获取书面许可。

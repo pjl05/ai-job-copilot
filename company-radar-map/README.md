@@ -118,4 +118,4 @@ PWA 清单位于 `public/manifest.webmanifest`，Service Worker 位于 `public/s
 
 ## 开源协议
 
-本项目基于 [MIT License](./LICENSE) 开源。
+本项目基于 [非商业个人使用协议](./LICENSE) 开源：**仅限个人自用、学习研究及无偿推荐给朋友自己使用，严禁用于任何个人盈利或商业用途（包括倒卖源码、收费代部署或对外收费运营）。**

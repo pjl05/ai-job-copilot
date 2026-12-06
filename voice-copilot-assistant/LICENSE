@@ -1,21 +1,34 @@
-MIT License
+AI Job Copilot Non-Commercial Personal Use License
+非商业个人使用协议（仅限自用与无偿推荐，禁止个人盈利及商业用途）
 
-Copyright (c) 2026 face-assistant contributors
+Copyright (c) 2026 AI Job Copilot Contributors (pjl05)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. 允许的使用范围 / Permitted Use
+在遵守本协议及保留原作者版权声明的前提下，任何自然人均可免费获得本软件及相关文档的副本，并仅限用于以下非商业用途：
+- 个人学习、研究、代码阅读与二次修改；
+- 个人自行部署、构建并在本人设备上使用；
+- 无偿向朋友、同学或亲友分享、推荐本项目仓库或协助其个人自用（不得借此收取任何费用）。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Subject to the terms of this License and retention of the original copyright notice, you are granted a free, non-exclusive, non-transferable right to:
+- Read, study, modify, and self-host the Software strictly for your own personal, non-commercial use;
+- Share or recommend the Software free of charge to friends for their own personal, non-commercial use.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. 严禁用于个人盈利与商业用途 / Prohibition of Commercial & Profit Use
+未经原作者事先明确书面授权，严禁任何个人、团队或企业将本项目（含全部或部分源码、编译产物、镜像、模型包装或衍生作品）用于任何形式的盈利或商业目的，包括但不限于：
+- 直接或变相出售、倒卖本项目的源码、安装包、镜像、激活码、兑换码或会员权限；
+- 基于本项目搭建对外收费的 SaaS 服务、网站、API 代理或商业运营平台；
+- 提供收费代部署、收费代安装、收费定制开发或将本项目打包进付费课程/付费社群/商业产品中分发；
+- 去除或篡改原作者版权信息后进行二次包装售卖。
+
+Without prior explicit written permission from the copyright holder, you may NOT use this Software (in whole or in part, whether in source, binary, or modified form) for any commercial purpose or personal profit, including but not limited to:
+- Selling, reselling, or monetizing the source code, installers, access tokens, or activation codes;
+- Operating a paid SaaS, hosted service, or commercial offering based on this Software;
+- Providing paid deployment/setup services or bundling the Software into paid courses, paid communities, or commercial products.
+
+3. 原作者保留权利 / Reserved Rights
+本协议仅约束第三方使用行为，原作者保留对本项目及其衍生版本的全部知识产权及独立商业运营、商业授权的权利。
+
+4. 免责声明 / Disclaimer of Warranty
+本软件按“现状”（AS IS）提供，不附带任何明示或暗示的担保（包括但不限于适销性、特定用途适用性及不侵权担保）。在任何情况下，作者或版权持有人均不对因使用或无法使用本软件而导致的任何直接、间接、附带或后果性损害承担责任。
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
