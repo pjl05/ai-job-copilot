@@ -1,0 +1,49 @@
+林晓阳               AI 应用开发
+13800000000 | demo@example.com | 上海
+
+## 教育背景
+
+星海理工大学 软件工程 本科 2023.09‑2027.06
+GPA：3.7/4.0
+核心主修：WEB、Java、Python、数据结构、算法设计与实现、人工智能
+
+## 实习经历
+
+华云智联科技有限公司              Java 后端实习生                     2026.2~2026.05
+
+校园活动服务平台（日活 10 万 +）｜SpringCloud・Redis・XXL‑Job・MinIO
+慢查询处理：配合团队处理核心慢查询问题，分析索引失效原因，参与方案讨论，提高接口响应时间
+PDF 导出开发：独立开发大数据量 PDF 成绩单导出模块（含 ECharts 图表渲染）
+定时任务实现：基于 XXL‑Job 完成学分汇总与活动提醒定时任务开发，配置分片策略与故障转移。
+
+教育专项资金监管系统｜SpringBoot・Spring Security・MyBatis‑Plus・XXL‑Job
+资金流转逻辑实现：参与省→市→县→学校四级资金下拨状态机开发，处理多表资金操作的事务一致性。
+数据权限与文件导出：实现数据权限隔离，同一接口对四级机构自动过滤数据；开发批量文件打包导出功能，使用 ZipOutputStream 流式直写响应流，无磁盘落盘。
+
+## 项目经历
+
+项目 1：BidAgent‑智能标书生成系统 |  https://github.com/example/bid-agent
+Python、LangChain4j、Qdrant、Neo4j、Celery、Docker、LLM API
+面向企业投标的全自动标书生成系统，将标书撰写压缩至 20 分钟。
+1. 针对 11 类文档设计差异化 Few‑shot Prompt 模板；
+2. 构建 BGE‑M3+Qdrant 向量检索 + Neo4j 知识图谱混合 RAG 管道；
+3. 大模型 + 规则双轨抽取多格式文档（PDF/Word/Excel）结构化字段；
+4. 基于 Celery 编排 11 类文档并行生成，asyncio 限流控制 API 并发
+
+项目 2：NewsAgent—AI 内容聚合与多模态简报生成  | https://github.com/example/news-agent
+Python、LangGraph、Celery、Redis、Qdrant、Docker Compose
+针对每日信息过载问题，构建 "采集→推荐→生成" 全自动 Agent 流水线。
+1. 向量相似度 + 协同过滤 + 时效衰减混合推荐，支持冷启动
+2. 采集层设计降级策略零付费多源覆盖；Redis 布隆过滤器实现 URL 持久化去重
+3. LangGraph 编排工作流，Celery Beat 定时调度 4 个离线任务，Docker Compose 编排 7 个服务
+
+## 专业技能
+
+1. Agent 框架：LangChain4j、LangGraph（多 Agent 协作、流程编排、工具调用）、LlamaIndex
+2. 后端与低代码平台：Python、Java、FastAPI 开发、大模型 API 集成、异步编程（asyncio）、Coze
+3. 工具与独立部署：Docker 容器化、Linux 运维监控、云服务器部署、CI/CD 自动化
+4. 大模型与 AI：RAG（向量检索 + 知识图谱混合检索）、Prompt Engineering（Few‑shot / 角色限定 / 结构化输出）、大模型 API 调用、意图识别优化
+
+## 自我评价
+
+AI 应用开发方向，有多个个人开源作品落地经验，专注 AI Agent 工程化落地。实践 LangGraph 多 Agent 协作编排、RAG 混合检索、Prompt Engineering，具备扎实的后端与 AI 工程全栈交付能力。

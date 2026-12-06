@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FRESUME 网申包助手</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="sp-root">
+    <!-- ============ 登录视图 ============ -->
+    <section id="view-login" class="sp-view" hidden>
+      <div class="sp-login-brand">
+        <span class="sp-brand-mark">F</span>
+        <span class="sp-brand-name">FRESUME 网申包助手</span>
+      </div>
+      <div class="sp-login-api">
+        <span class="sp-api-label">后端地址</span>
+        <span class="sp-api-value" id="api-base-value">—</span>
+        <a href="#" class="sp-api-edit" id="link-edit-api">✎ 编辑</a>
+      </div>
+      <div class="sp-login-api-edit" id="api-edit-form" hidden>
+        <input id="api-base-input" type="url" placeholder="http://localhost:8000" />
+        <button id="api-base-save" class="sp-btn sp-btn-primary sp-btn-sm" type="button">保存</button>
+        <button id="api-base-cancel" class="sp-chip sp-chip-ghost" type="button">取消</button>
+        <div class="sp-api-saved" id="api-saved-tip" hidden>已保存</div>
+      </div>
+      <p class="sp-hint">登录后即可查看岗位网申包，快速复制信息粘贴到网申网站</p>
+      <form id="login-form" class="sp-form">
+        <label class="sp-field">
+          <span class="sp-field-label">邮箱</span>
+          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </label>
+        <label class="sp-field">
+          <span class="sp-field-label">密码</span>
+          <input id="password" type="password" autocomplete="current-password" placeholder="至少 8 位" required />
+        </label>
+        <div id="login-error" class="sp-error" hidden></div>
+        <button id="btn-login" class="sp-btn sp-btn-primary" type="submit">登录</button>
+      </form>
+    </section>
+
+    <!-- ============ 主视图 ============ -->
+    <section id="view-main" class="sp-view" hidden>
+      <!-- 顶栏 -->
+      <div class="sp-bar">
+        <div class="sp-bar-left">
+          <h2 class="sp-bar-title">岗位网申包</h2>
+          <span class="sp-bar-stat" id="bar-stat"></span>
+        </div>
+        <div class="sp-bar-right">
+          <button id="btn-refresh" class="sp-chip" type="button" title="刷新列表">刷新</button>
+          <button id="btn-logout" class="sp-chip" type="button" title="退出登录">退出</button>
+        </div>
+      </div>
+
+      <!-- 匹配选择器 -->
+      <div class="sp-selector">
+        <select id="match-select" class="sp-select"></select>
+      </div>
+
+      <!-- detail-head（公司·岗位 + 状态 + 版本 + 时间） -->
+      <div id="detail-head" class="sp-detail-head" hidden></div>
+
+      <!-- 版本 tab -->
+      <div id="version-tabs" class="sp-tabs" hidden></div>
+
+      <!-- 信息区 -->
+      <div id="pack-content" class="sp-content"></div>
+    </section>
+
+    <!-- toast -->
+    <div id="toast" class="sp-toast" hidden></div>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

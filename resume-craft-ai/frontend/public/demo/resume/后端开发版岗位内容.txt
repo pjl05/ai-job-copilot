@@ -1,0 +1,49 @@
+林晓阳               后端开发
+13800000000 | demo@example.com | 上海
+
+## 教育背景
+
+星海理工大学 软件工程 本科 2023.09‑2027.06
+GPA：3.7/4.0
+核心主修：WEB、Java、Python、数据结构、算法设计与实现、人工智能
+
+## 实习经历
+
+华云智联科技有限公司              Java 后端实习生                     2026.2~2026.05
+
+校园活动服务平台（日活 10 万 +）｜SpringCloud・Redis・XXL‑Job・MinIO
+慢查询处理：配合团队处理核心慢查询问题，分析索引失效原因，参与方案讨论，提高接口响应时间
+PDF 导出开发：独立开发大数据量 PDF 成绩单导出模块（含 ECharts 图表渲染）
+定时任务实现：基于 XXL‑Job 完成学分汇总与活动提醒定时任务开发，配置分片策略与故障转移。
+
+教育专项资金监管系统｜SpringBoot・Spring Security・MyBatis‑Plus・XXL‑Job
+资金流转逻辑实现：参与省→市→县→学校四级资金下拨状态机开发，处理多表资金操作的事务一致性。
+数据权限与文件导出：实现数据权限隔离，同一接口对四级机构自动过滤数据；开发批量文件打包导出功能，使用 ZipOutputStream 流式直写响应流，无磁盘落盘。
+
+## 项目经历
+
+1. 智能机电设备物联网管理系统（校企合作） | 2024.09 – 2024.12 | 项目负责人
+电机设备物联网管理系统，支持设备监控、数据存储、故障预警与远程操作。
+技术栈：SpringBoot3、MQTT、MySQL、Redis、MyBatis‑Plus、Vue3、ECharts、Nginx
+1. 完成项目架构搭建与 MQTT 协议选型，实现设备端与平台间的双向通信
+2. 设计全部核心接口，处理多设备通信消息适配与数据存储逻辑
+3. 对单表进行多表拆分重构，建立索引并使用 Redis 缓存热点数据，显著提升查询效率
+4. 独立完成可视化大屏与 HTTPS 证书部署，实现从开发到上线的全流程交付
+2. 赛事运营管理系统（校企合作） | 2024.12 – 2025.10 | 主要负责人
+竞技类赛事管理系统，覆盖报名录入、编排、称重、录像审议、成绩统计、实时投屏等核心场景。
+技术栈：SpringBoot3、MySQL、Redis、MyBatis‑Plus、WebSocket、Vue3、Canal
+1. 完成赛事‑类别‑组别三级逻辑设计与接口开发，通过多级缓存（Caffeine+Redis）保障数据一致性
+2. 利用 Canal 实现 MySQL 主从数据同步 + 雪花 ID 确保多端数据一致性
+3. 将架构重构为 DDD 模型，解决多人协作开发下的代码维护问题
+
+## 专业技能
+
+1. 后端开发：Spring Boot/Cloud、MyBatis‑Plus、MySQL、Redis、RabbitMQ、WebSocket、MQTT
+2. 系统设计：DDD 模型、状态机、RESTful API、OAuth2/JWT、分布式事务、数据权限隔离
+3. AI 工程化：LangChain4j/LangGraph、RAG、Prompt Engineering、MCP/Skills、Python
+4. 部署运维：云服务器部署、Docker/Jenkins、HTTPS 证书与反向代理配置
+5. 工程实践：具备规范驱动开发经验，熟练结合 AI 辅助工具完成编码与测试
+
+## 自我评价
+
+后端开发方向，熟练 Java 及 Spring Boot/Cloud 生态，具备多个完整项目落地经验。熟悉 MySQL、Redis、消息队列等主流中间件，了解数据库调优与性能优化。关注 Java 与 AI 融合技术（如 Spring AI、LangChain4j），并在项目中实践 DDD 模型设计。

@@ -1,0 +1,440 @@
+@import "tailwindcss";
+
+/* ============================================================
+   FRESUME · Design Tokens
+   —— 配色/字体/版式 基线，源自 docs-archive/FRESUME_创意方案.html
+   ============================================================ */
+:root {
+  /* —— 配色 —— */
+  --bg:           #F2EDE3;   /* 主背景 · 暖米白纸色 */
+  --bg-deep:      #E8E1D2;   /* 次级区域 */
+  --ink:          #0A0E1A;   /* 正文/标题主色 · 深靛黑 */
+  --ink-soft:     #1B2230;
+  --muted:        #6E6557;   /* 暖灰次级文字 */
+  --line:         #C9BFA9;   /* 1px 暖灰分割线 */
+  --line-soft:    #D8CFBC;
+  --accent:       #E64A1F;   /* 焦橙 · 唯一高饱和强调 */
+  --accent-soft:  rgba(230, 74, 31, .12);
+  --teal:         #0E7C66;   /* 深青绿 · 少量点缀 */
+  --gold:         #B89048;   /* 暗金 · 高亮笔刷 */
+  --ink-card:     #0F141F;   /* 深色控制台 */
+  --ink-card-soft:#1A2231;
+
+  /* —— 字体 ——
+     字体回退顺序遵循"先西文后中文"，让浏览器优先用匹配的西文字形，
+     遇到中文时再回退到 Noto Sans/Serif SC，再不行才落到系统字体。
+     这样西文标题/装饰仍是 Fraunces，中文则是思源黑体/宋体的圆润观感。 */
+  --font-display: "Fraunces", "Noto Serif SC", "Songti SC", "STSong", serif;
+  --font-body:    "Manrope", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono:    "JetBrains Mono", "Noto Sans SC", "SF Mono", "Consolas", monospace;
+
+  /* —— 容器 / 圆角 —— */
+  --container: 1280px;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 14px;
+
+  /* —— 墨印书香过渡变量（v3 决策4：推广页与工作区风格衔接）——
+     推广页用完整墨印书香风（深色 hero + 纸色正文 + 书法字体），
+     工作区复用这些变量作为"轻墨印书香"过渡，避免割裂。
+     现有 --ink / --bg 与墨印书香的 --ink / --paper 天然接近，
+     这里补充墨印书香独有的灰阶和字体变量。 */
+  --paper:        #f5f0e8;   /* 墨印书香纸色（比 --bg 略暖）*/
+  --paper-warm:   #ece4d4;   /* 暖纸色 */
+  --gray-dark:    #2a2a2a;   /* 墨印书香深灰 */
+  --gray-mid:     #6b6b6b;   /* 中灰 */
+  --gray-light:   #b0a89a;   /* 浅灰 */
+  --gray-faint:   #d8d0c4;   /* 极浅灰分隔线 */
+  --font-brush:   "Ma Shan Zheng", cursive;              /* 书法标题字体 */
+  --font-serif-cn:"ZCOOL XiaoWei", "Noto Serif SC", serif; /* 小薇体，面板标题过渡用 */
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+@layer base {
+  html, body, #app { height: 100%; }
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 400;
+    line-height: 1.7; /* 中文需要更松的行高，Noto Sans SC 字怀更满 */
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background-image:
+      radial-gradient(900px 480px at 92% -10%, rgba(230, 74, 31, .10), transparent 60%),
+      radial-gradient(700px 380px at -10% 12%, rgba(14, 124, 102, .08), transparent 60%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.05  0 0 0 0 0.05  0 0 0 0 0.05  0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.22'/></svg>");
+    background-attachment: fixed, fixed, fixed;
+  }
+  ::selection { background: var(--accent); color: var(--bg); }
+  a { color: inherit; text-decoration: none; }
+}
+
+/* ============================================================
+   通用工具类（供 Vue template 直接使用）
+   —— font 拆分：display / body / mono
+   ============================================================ */
+.font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+.font-body    { font-family: var(--font-body); }
+.font-mono    { font-family: var(--font-mono); }
+
+/* —— 等宽标签（mono · 全大写 · 字距 0.2em）—— */
+.mono-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+.mono-tag-ink { color: var(--ink); }
+.mono-tag-accent { color: var(--accent); }
+.mono-tag-teal { color: var(--teal); }
+
+/* —— 章节标题「左编号 + 中大标题 + 右说明」三栏 —— */
+.sec-head {
+  display: grid;
+  grid-template-columns: 200px 1fr auto;
+  gap: 40px;
+  align-items: end;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.sec-head .ix {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.28em;
+}
+.sec-head .ix::before { content: "§ "; color: var(--ink); font-weight: 700; }
+.sec-head .desc {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-align: right;
+  max-width: 220px;
+}
+@media (max-width: 880px) {
+  .sec-head { grid-template-columns: 1fr; gap: 12px; }
+  .sec-head .desc { text-align: left; max-width: 100%; }
+}
+
+/* —— 按钮：胶囊形 / 1px 描边 / hover 反色 ——
+   .btn 是基础尺寸（ghost/次要按钮）。
+   .btn-primary 是主操作按钮，专门放大并改字体，提升可点性。 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+  border-radius: 999px;
+  cursor: pointer;
+  border: 1px solid var(--ink);
+  transition: all .25s ease;
+  background: transparent;
+  color: var(--ink);
+}
+.btn:hover { background: var(--ink); color: var(--bg); }
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-body);
+  font-size: 15px;          /* 主按钮专门放大 */
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 16px 28px;
+}
+.btn-primary:hover { background: var(--accent); border-color: var(--accent); transform: translateY(-2px); }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.btn-accent:hover { background: var(--bg); color: var(--accent); }
+.btn-ghost { background: transparent; color: var(--ink); }
+.btn-ghost:hover { background: var(--ink); color: var(--bg); }
+.btn .arrow { font-family: var(--font-display); font-size: 18px; font-weight: 400; }
+
+/* —— 导出 Word 按钮（统一带脉冲提示） —— */
+.btn-export {
+  position: relative;
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+  box-shadow:
+    0 0 0 2px rgba(230, 74, 31, .12),
+    0 0 0 0 rgba(230, 74, 31, .35);
+  animation: btn-export-halo 2.4s ease-in-out infinite;
+}
+.btn-export:hover {
+  background: #c0392b !important;
+  border-color: #c0392b !important;
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 2px rgba(230, 74, 31, .2),
+    4px 4px 0 var(--ink);
+}
+.btn-export-dot {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  margin-right: 4px;
+  flex-shrink: 0;
+  animation: btn-export-pulse 1.6s ease-in-out infinite;
+}
+@keyframes btn-export-halo {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(230, 74, 31, .12), 0 0 0 0 rgba(230, 74, 31, .35); }
+  50%      { box-shadow: 0 0 0 2px rgba(230, 74, 31, .18), 0 0 0 6px rgba(230, 74, 31, 0); }
+}
+@keyframes btn-export-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .55; transform: scale(.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-export,
+  .btn-export-dot { animation: none; }
+}
+
+/* —— 硬边偏移阴影（贴纸/便签） —— */
+.sticker {
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  box-shadow: 14px 14px 0 var(--ink);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.sticker:hover { transform: translate(-2px, -2px); box-shadow: 16px 16px 0 var(--ink); }
+.sticker-sm { box-shadow: 8px 8px 0 var(--ink); }
+.sticker-sm:hover { box-shadow: 10px 10px 0 var(--ink); }
+
+/* —— 旋转邮戳/印章 —— */
+.stamp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(230, 74, 31, .35);
+  transform: rotate(8deg);
+}
+.stamp .top, .stamp .bot {
+  font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
+}
+.stamp .mid {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+}
+.stamp .mid sub { font-size: 16px; vertical-align: super; }
+
+/* —— Live pulse 小圆点 —— */
+.live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.live-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: .4; transform: scale(.7); }
+}
+
+/* —— 大标题（Fraunces / 斜体橙色 + 马克笔金色高亮 / 橙色粗下划线） —— */
+.headline {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(48px, 7.5vw, 108px);
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+.headline em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+  position: relative;
+  padding: 0 .04em;
+}
+.headline em::after {
+  content: "";
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: 6%;
+  height: 14%;
+  background: rgba(184, 144, 72, .32);
+  z-index: -1;
+  transform: skew(-6deg);
+}
+.headline .ul {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 5px;
+  text-underline-offset: 10px;
+}
+
+/* —— 大数字（衬线 + 橙色上标单位） —— */
+.big-num {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(40px, 5vw, 64px);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--ink);
+}
+.big-num sup {
+  font-size: 22px;
+  color: var(--accent);
+  vertical-align: super;
+  margin-left: 4px;
+  font-weight: 500;
+}
+
+/* —— 深色控制台卡片（仪表盘/数据） —— */
+.console {
+  background: var(--ink-card);
+  color: #E8E1D2;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 14px 14px 0 var(--ink);
+  transform: rotate(.6deg);
+  padding: 22px;
+}
+.console-mono { font-family: var(--font-mono); }
+.console-num {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  color: #fff;
+  line-height: 1;
+}
+.console-num small {
+  font-size: 14px;
+  color: var(--accent);
+  margin-left: 4px;
+  font-weight: 500;
+}
+.console-bar {
+  margin-top: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .08);
+  position: relative;
+  overflow: hidden;
+}
+.console-bar > i {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, var(--accent), #FFB07A);
+}
+
+/* —— 输入框（纸色基底 + 1px 实线 + 焦橙 focus） —— */
+.input-paper {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 14px 16px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .2s, background .2s;
+}
+.input-paper:focus {
+  border-color: var(--accent);
+  background: #FFFAF2;
+}
+.input-paper::placeholder { color: var(--muted); }
+
+/* —— 容器宽度 —— */
+.wrap {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 28px 40px 80px;
+  position: relative;
+}
+@media (max-width: 760px) {
+  .wrap { padding: 18px 20px 60px; }
+}
+
+/* ============================================================
+   Canvas 相关（保留原 page 使用的容器）
+   ============================================================ */
+#canvas-container {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#canvas-container.hidden { display: none; }
+
+#resume-wrapper {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+#mask-container,
+#cut-zone {
+  position: absolute;
+  inset: 0;
+}
+
+#svg-mask-root,
+#resume-svg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#resume-img-hidden {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ============================================================
+   简易 reveal 动画（页面进入时的渐显）
+   ============================================================ */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1);
+}
+.reveal.in { opacity: 1; transform: none; }
+
+/* ============================================================
+   右侧悬浮栏（行业快定 / 目录 / 状态过滤）
+   —— 老版本的 hover 自动展开/收起 全局样式已彻底移除。
+   现在悬浮栏完全由各页面 <style scoped> 控制：
+       · 默认展开（按钮手动点击才折叠）
+       · 切换按钮默认黑底白字，hover 时变品牌橙 + 浮雕阴影
+   ============================================================ */
+

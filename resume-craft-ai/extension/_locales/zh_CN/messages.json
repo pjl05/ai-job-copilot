@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "FRESUME 网申包助手",
+    "description": "扩展名称"
+  },
+  "extDescription": {
+    "message": "查看岗位网申包信息，快速复制粘贴到网申网站。",
+    "description": "扩展描述"
+  }
+}

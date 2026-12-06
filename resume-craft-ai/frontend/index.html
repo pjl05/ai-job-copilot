@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!--
+      viewport-fit=cover: 让内容延伸到 iOS 刘海/安全区，避免 PWA 顶部留白
+      maximum-scale=5.0: 保留放大能力，iOS PWA 体验更接近原生 App
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover"
+    />
+    <!-- 顶部状态栏颜色（与 manifest.theme_color 一致） -->
+    <meta name="theme-color" content="#E64A1F" />
+    <!-- iOS PWA：添加到主屏幕后的全屏体验 -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FRESUME" />
+    <!-- iOS 主屏图标（manifest 在 iOS 16.4 以下不被识别，需手动声明） -->
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <title>FRESUME · 让简历自己开口说话</title>
+    <script>
+      // ============================================================
+      // 微信内置浏览器 / 老内核 WebView 兼容性兜底层。
+      //
+      // 微信 Android 用的是 X5 内核（部分老版本仍是 Chromium 70 级别
+      // 的 Blink），iOS 上是强制 WKWebView，跨内核差异巨大。
+      // 以下几个 API 在这些环境里全部缺失或行为不一致，必须在脚本
+      // 最早期就补上，否则下游库一旦调用就会抛出
+      //     "a.toHex is not a function"
+      //     "x.getOrInsertComputed is not a function"
+      // 直接让简历画布挂掉（你看到的就是「简历加载失败」）。
+      //
+      // 这里在 document_start 阶段就注入降级实现，每个方法都「仅在
+      // 原生缺失时」注入，避免覆盖任何后续 polyfill 策略。
+      // ============================================================
+      ;(function patchCompatLayer() {
+        // ----- ES2026 Map/WeakMap upsert 提案族 -----
+        function patchUpsert(ctor) {
+          if (typeof ctor !== 'function') return
+          if (typeof ctor.prototype.getOrInsertComputed !== 'function') {
+            ctor.prototype.getOrInsertComputed = function (key, callback) {
+              if (this.has(key)) return this.get(key)
+              var v = callback.call(this, key, this)
+              this.set(key, v)
+              return v
+            }
+          }
+          if (typeof ctor.prototype.getOrInsert !== 'function') {
+            ctor.prototype.getOrInsert = function (key, defaultValue) {
+              if (this.has(key)) return this.get(key)
+              this.set(key, defaultValue)
+              return defaultValue
+            }
+          }
+        }
+        try {
+          patchUpsert(Map)
+          patchUpsert(WeakMap)
+        } catch (e) { /* 原型锁死，静默忽略 */ }
+
+        // ----- Object.hasOwn (ES2022) -----
+        // 微信 X5 老内核 + iOS 13 Safari 都不支持，第三方库会爆。
+        if (typeof Object.hasOwn !== 'function') {
+          Object.hasOwn = function (obj, key) {
+            return obj != null && Object.prototype.hasOwnProperty.call(obj, key)
+          }
+        }
+
+        // ----- Array.prototype.at (ES2022) -----
+        if (typeof Array.prototype.at !== 'function') {
+          Array.prototype.at = function (idx) {
+            var len = this.length
+            var n = Number(idx) || 0
+            if (n < 0) n = len + n
+            if (n < 0 || n >= len) return undefined
+            return this[n]
+          }
+        }
+
+        // ----- String.prototype.replaceAll (ES2021) -----
+        if (typeof String.prototype.replaceAll !== 'function') {
+          String.prototype.replaceAll = function (search, replacement) {
+            var s = String(this)
+            // 把 search 当成字面量字符串处理（足够覆盖本项目用例）
+            if (search instanceof RegExp) {
+              var flags = search.flags
+              if (flags.indexOf('g') === -1) {
+                return s.replace(
+                  new RegExp(search.source, flags + 'g'),
+                  replacement,
+                )
+              }
+              return s.replace(search, replacement)
+            }
+            var safe = String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+            return s.replace(new RegExp(safe, 'g'), replacement)
+          }
+        }
+
+        // ----- structuredClone（部分老内核缺失，X5 旧版有 bug） -----
+        if (typeof structuredClone !== 'function') {
+          window.structuredClone = function (v) { return JSON.parse(JSON.stringify(v)) }
+        }
+
+        // ----- Promise.allSettled (ES2021) -----
+        if (typeof Promise.allSettled !== 'function') {
+          Promise.allSettled = function (promises) {
+            return Promise.all(
+              Array.from(promises || [], function (p) {
+                return Promise.resolve(p).then(
+                  function (value) { return { status: 'fulfilled', value: value } },
+                  function (reason) { return { status: 'rejected', reason: reason } },
+                )
+              }),
+            )
+          }
+        }
+
+        // ----- crypto.randomUUID（X5 旧内核没有，pinia / 部分 polyfill 依赖） -----
+        if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
+          try {
+            if (typeof crypto === 'undefined') {
+              window.crypto = {}
+            }
+            if (typeof crypto.randomUUID !== 'function') {
+              crypto.randomUUID = function () {
+                return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(
+                  /[xy]/g,
+                  function (c) {
+                    var r = (Math.random() * 16) | 0
+                    var v = c === 'x' ? r : (r & 0x3) | 0x8
+                    return v.toString(16)
+                  },
+                )
+              }
+            }
+          } catch (e) { /* 极少数 WebView 锁死 crypto，静默 */ }
+        }
+
+        // ============================================================
+        // 电脑微信 CEF 86 颜色处理方法兜底
+        //
+        // 电脑微信内置浏览器用的是 CEF（Chromium Embedded Framework）
+        // 旧版本（80~86），不内置 tinycolor / culori / colord 这些
+        // 色彩库的全局副本，但许多第三方库（包括 pdfjs-dist 内部
+        // 的颜色工具、Vite 注入的 hot module shim、Tailwind v4 的
+        // color-mix helper）在生产构建里会调用
+        //     stringColor.toHex()   // 返回 "#rrggbb"
+        //     stringColor.toRgb()   // 返回 {r, g, b}
+        //     stringColor.toHsl()   // 返回 {h, s, l}
+        // 这些方法在标准字符串 / 自定义颜色类上没有，老版本 CEF +
+        // ES2020+ 严格模式会直接抛 "a.toHex is not a function"，
+        // 导致简历画布整体挂掉。
+        //
+        // 这里给 String.prototype 加上 toHex/toRgb/toHsl 三个方法
+        // （仅当缺失时注入），它们会在被调用时按 hex/rgb/hsl 字面
+        // 解析字符串并返回正确结果；对于非颜色字符串返回 null，
+        // 调用方代码 `result || '#000000'` 风格的兜底就能自然降级。
+        // ============================================================
+        function parseColorString(input) {
+          if (typeof input !== 'string') return null
+          var s = input.trim()
+          // 已经是 hex
+          if (/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)) {
+            var hex = s.slice(1)
+            if (hex.length === 3) {
+              hex = hex.split('').map(function (c) { return c + c }).join('')
+            } else if (hex.length === 4) {
+              hex = hex.split('').map(function (c) { return c + c }).join('')
+              hex = hex.slice(0, 6)
+            }
+            var r = parseInt(hex.slice(0, 2), 16)
+            var g = parseInt(hex.slice(2, 4), 16)
+            var b = parseInt(hex.slice(4, 6), 16)
+            return { r: r, g: g, b: b, a: 1, hex: '#' + hex.slice(0, 6).toLowerCase() }
+          }
+          // rgb / rgba
+          var rgbMatch = s.match(/^rgba?\(([^)]+)\)/i)
+          if (rgbMatch) {
+            var parts = rgbMatch[1].split(/[\s,\/]+/).filter(Boolean)
+            var nums = parts.map(Number)
+            var rr = isFinite(nums[0]) ? nums[0] : 0
+            var gg = isFinite(nums[1]) ? nums[1] : 0
+            var bb = isFinite(nums[2]) ? nums[2] : 0
+            var aa = isFinite(nums[3]) ? nums[3] : 1
+            var h2 = ((1 << 24) + (rr << 16) + (gg << 8) + bb).toString(16).slice(1)
+            return { r: rr, g: gg, b: bb, a: aa, hex: '#' + h2 }
+          }
+          // hsl / hsla
+          var hslMatch = s.match(/^hsla?\(([^)]+)\)/i)
+          if (hslMatch) {
+            var hp = hslMatch[1].split(/[\s,\/]+/).filter(Boolean)
+            var hh = parseFloat(hp[0]) || 0
+            var ss = (parseFloat(hp[1]) || 0) / 100
+            var ll = (parseFloat(hp[2]) || 0) / 100
+            var aa2 = isFinite(parseFloat(hp[3])) ? parseFloat(hp[3]) : 1
+            // hsl → rgb
+            if (ss === 0) {
+              var gv = Math.round(ll * 255)
+              return { r: gv, g: gv, b: gv, a: aa2, hex: rgbToHex(gv, gv, gv) }
+            }
+            var q = ll < 0.5 ? ll * (1 + ss) : ll + ss - ll * ss
+            var p = 2 * ll - q
+            function hk(t) {
+              if (t < 0) t += 1
+              if (t > 1) t -= 1
+              if (t < 1 / 6) return p + (q - p) * 6 * t
+              if (t < 1 / 2) return q
+              if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+              return p
+            }
+            var rr2 = Math.round(hk((hh / 360 + 1 / 3)) * 255)
+            var gg2 = Math.round(hk((hh / 360)) * 255)
+            var bb2 = Math.round(hk((hh / 360 - 1 / 3)) * 255)
+            return { r: rr2, g: gg2, b: bb2, a: aa2, hex: rgbToHex(rr2, gg2, bb2) }
+          }
+          return null
+        }
+        function rgbToHex(r, g, b) {
+          return '#' + [r, g, b].map(function (n) {
+            var h = Math.max(0, Math.min(255, Math.round(n))).toString(16)
+            return h.length === 1 ? '0' + h : h
+          }).join('')
+        }
+        function rgbToHsl(r, g, b) {
+          r /= 255; g /= 255; b /= 255
+          var max = Math.max(r, g, b), min = Math.min(r, g, b)
+          var h, s, l = (max + min) / 2
+          if (max === min) {
+            h = s = 0
+          } else {
+            var d = max - min
+            s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+            switch (max) {
+              case r: h = (g - b) / d + (g < b ? 6 : 0); break
+              case g: h = (b - r) / d + 2; break
+              case b: h = (r - g) / d + 4; break
+            }
+            h /= 6
+          }
+          return { h: h * 360, s: s * 100, l: l * 100 }
+        }
+        if (typeof String.prototype.toHex !== 'function') {
+          String.prototype.toHex = function () {
+            var c = parseColorString(String(this))
+            return c ? c.hex : null
+          }
+        }
+        if (typeof String.prototype.toRgb !== 'function') {
+          String.prototype.toRgb = function () {
+            var c = parseColorString(String(this))
+            if (!c) return null
+            return { r: c.r, g: c.g, b: c.b, a: c.a }
+          }
+        }
+        if (typeof String.prototype.toHsl !== 'function') {
+          String.prototype.toHsl = function () {
+            var c = parseColorString(String(this))
+            if (!c) return null
+            var hsl = rgbToHsl(c.r, c.g, c.b)
+            hsl.a = c.a
+            return hsl
+          }
+        }
+      })()
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- 西文：Fraunces / Manrope / JetBrains Mono -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- 中文：Noto Sans SC（黑体，正文）+ Noto Serif SC（宋体，标题）+ Ma Shan Zheng（手写体，wall 标注） -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

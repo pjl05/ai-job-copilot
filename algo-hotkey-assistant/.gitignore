@@ -1,0 +1,42 @@
+# Rust
+src-tauri/target/
+
+# Tauri
+src-tauri/gen/
+src-tauri/WixTools/
+
+# Node
+node_modules/
+
+# dist/ holds the bundled frontend; setup.html and choice.html must be tracked
+# (read by Tauri at runtime), other files in dist/ are build outputs we can ignore.
+dist/*
+!dist/setup.html
+!dist/choice.html
+
+# Build & bundle artifacts
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Local env, logs, temp & user config (may contain API keys or tokens)
+.env
+.env.*
+*.log
+*.tmp
+*.bak
+tmp/
+temp/
+config.json
+*.user.json
+*.local

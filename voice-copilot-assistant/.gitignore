@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs and runtime
+app.log
+*.log
+config.json
+build/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Trae IDE
+.trae/
+
+# Large model files (avoid committing heavy binaries)
+models/
+
+# Build artifacts
+*.spec.bak
+build_metadata/
+generated_release_config.py
+dist/update/
+dist/model-release/
+
+# Secrets and local environment
+secrets/
+*.pem
+*.key
+*.sig
+.env
+.env.*
+*.tmp
+*.bak
+.pytest_cache/

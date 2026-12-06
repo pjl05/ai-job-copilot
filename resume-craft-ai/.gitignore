@@ -1,0 +1,103 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.production
+
+# Build & lint outputs
+dev-dist/
+frontend/dev-dist/
+.build-out.txt
+.tsc-out.txt
+.npm-cache/
+frontend/.npm-cache/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+error.txt
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Node
+node_modules/
+.npm
+.yarn
+.pnp.*
+
+# Frontend build
+frontend/dist/
+frontend/dist-ssr/
+
+# Backend
+back/.venv/
+back/logs/
+back/__pycache__/
+back/**/__pycache__/
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.coverage.*
+
+# Archives / compressed files
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# Backups
+frontend_backup/
+frontend/src/pages/_backups/
+
+# v2 full snapshot (local archive only, not tracked in main repo)
+the_v2/
+
+# Temp files
+back/app/temp/
+*.tmp
+*.bak
+
+# Misc
+*.pid
+*.seed
+*.pid.lock
+*.log.*
+.DS_Store
+
+# brainstorm visual companion mockups
+.superpowers/

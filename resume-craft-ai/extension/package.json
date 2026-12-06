@@ -1,0 +1,7 @@
+{
+  "name": "fresume-extension",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "FRESUME 网申包助手浏览器插件（Side Panel，无需构建，纯静态加载）"
+}

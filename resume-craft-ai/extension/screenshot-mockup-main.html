@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>截图 Mockup - 主视图</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1280px; height:800px; overflow:hidden; background:#f0f0f0;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+
+  /* ===== 浏览器窗口 ===== */
+  .browser { width:1280px; height:800px; background:#fff; display:flex; flex-direction:column; }
+  .b-top { background:#dee1e6; padding:6px 10px 0; }
+  .b-tabs { display:flex; gap:4px; }
+  .b-tab { background:#f1f3f4; border-radius:8px 8px 0 0; padding:6px 14px; font-size:12px;
+    color:#5f6368; display:flex; align-items:center; gap:6px; }
+  .b-tab.active { background:#fff; color:#202124; font-weight:500; }
+  .b-tab .dot { width:8px; height:8px; border-radius:50%; background:#e64a1f; }
+  .b-url { background:#fff; margin:4px 10px 6px; border-radius:16px; padding:6px 14px;
+    font-size:12px; color:#5f6368; display:flex; align-items:center; gap:8px; }
+  .b-url .lock { color:#188038; }
+  .b-url .url { color:#3c4043; flex:1; }
+  .b-body { flex:1; display:flex; }
+
+  /* ===== 左侧：模拟招聘官网 ===== */
+  .site { flex:1; overflow:hidden; background:#fff; }
+  .site-head { background:#1f2a44; color:#fff; padding:14px 24px; display:flex;
+    align-items:center; justify-content:space-between; }
+  .site-logo { font-size:17px; font-weight:600; }
+  .site-logo small { font-size:11px; opacity:.7; font-weight:400; margin-left:8px; }
+  .site-nav { display:flex; gap:18px; font-size:12px; opacity:.85; }
+  .site-body { padding:18px 24px; }
+  .site-title { font-size:19px; font-weight:600; margin-bottom:4px; }
+  .site-sub { font-size:12px; color:#888; margin-bottom:14px; }
+  .site-card { border:1px solid #e5e7eb; border-radius:10px; padding:14px 16px; margin-bottom:12px; }
+  .site-card h4 { font-size:13px; margin-bottom:10px; color:#333; border-left:3px solid #e64a1f; padding-left:8px; }
+  .site-form { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+  .site-field label { display:block; font-size:11px; color:#888; margin-bottom:3px; }
+  .site-field input { width:100%; padding:7px 10px; border:1px solid #d5d9e0; border-radius:6px; font-size:12px; background:#fff; }
+  .site-field input.filled { border-color:#e64a1f; background:#fff7f4; }
+  .site-actions { display:flex; gap:10px; margin-top:4px; }
+  .site-btn { padding:8px 22px; border-radius:6px; font-size:13px; border:none; cursor:pointer; }
+  .site-btn.primary { background:#e64a1f; color:#fff; }
+  .site-btn.ghost { background:#f3f4f6; color:#555; }
+  .site-tip { font-size:11px; color:#e64a1f; background:#fff7f4; border:1px dashed #e64a1f55;
+    padding:8px 10px; border-radius:6px; margin-bottom:12px; }
+
+  /* ===== 右侧：插件侧边栏（照抄真实扩展样式） ===== */
+  .panel { width:400px; border-left:1px solid #e2e2e2; display:flex; flex-direction:column;
+    background:#faf8f3; }
+  .sp-bar { display:flex; align-items:center; justify-content:space-between; padding:10px 14px;
+    border-bottom:1px solid #ece7dc; background:#fffdf7; }
+  .sp-bar-left { display:flex; align-items:baseline; gap:8px; }
+  .sp-bar-title { font-family:Georgia,"Songti SC",serif; font-size:15px; font-weight:600; color:#2a2620; }
+  .sp-bar-stat { font-size:10px; color:#8a8278; }
+  .sp-chip { padding:4px 10px; border:1px solid #ece7dc; border-radius:12px; background:#fffdf7;
+    color:#8a8278; font-size:11px; cursor:pointer; }
+  .sp-selector { padding:8px 14px; border-bottom:1px solid #ece7dc; }
+  .sp-select { width:100%; padding:8px 10px; border:1px solid #ece7dc; border-radius:6px;
+    background:#fffdf7; font-size:13px; font-family:inherit; color:#2a2620; }
+  .sp-detail-head { padding:8px 14px; border-bottom:1px solid #ece7dc; display:flex; align-items:center; gap:8px; }
+  .sp-dh-title { font-weight:600; font-size:13px; color:#2a2620; }
+  .sp-dh-sep { color:#b5ada0; }
+  .sp-dh-pos { color:#8a8278; font-size:12px; }
+  .sp-dh-tag { padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600;
+    background:rgba(14,124,102,.1); color:#0e7c66; }
+  .sp-dh-meta { font-size:10px; color:#b5ada0; margin-left:auto; }
+  .sp-tabs { display:flex; gap:5px; padding:6px 14px; border-bottom:1px solid #ece7dc; }
+  .sp-tab { padding:3px 10px; border-radius:12px; border:1px solid #ece7dc; background:#fffdf7;
+    color:#8a8278; font-size:11px; display:flex; align-items:center; gap:4px; }
+  .sp-tab.active { background:rgba(230,74,31,.08); border-color:#e64a1f; color:#e64a1f; font-weight:600; }
+  .sp-tab-dot { width:5px; height:5px; border-radius:50%; background:#0e7c66; }
+  .sp-content { flex:1; overflow:hidden; padding:10px 14px; }
+  .sp-sections { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .sp-section { border:1px solid #ece7dc; border-radius:8px; overflow:hidden; background:#fffdf7; }
+  .sp-section--full { grid-column:1/-1; }
+  .sp-section-head { padding:6px 10px; background:#f5f0e8; font-weight:600; font-size:11px;
+    display:flex; align-items:center; justify-content:space-between; color:#2a2620; }
+  .sp-section-copy { border:none; background:none; color:#e64a1f; font-size:9px; cursor:pointer; }
+  .sp-section-body { padding:6px; }
+  .sp-field-card { position:relative; padding:5px 26px 5px 8px; background:#faf8f3; border-radius:5px; margin-bottom:4px; }
+  .sp-field-card:last-child { margin-bottom:0; }
+  .sp-field-label-mini { font-size:9px; color:#b5ada0; font-family:"SF Mono",Consolas,monospace;
+    text-transform:uppercase; letter-spacing:.3px; margin-bottom:1px; }
+  .sp-field-value { font-size:12px; color:#2a2620; }
+  .sp-field-copy { position:absolute; top:5px; right:4px; width:18px; height:18px;
+    border:1px solid #ece7dc; border-radius:4px; background:#fffdf7; color:#b5ada0;
+    cursor:pointer; font-size:10px; display:flex; align-items:center; justify-content:center; }
+  .sp-list-item { padding:6px 8px; background:#faf8f3; border-radius:5px; margin-bottom:4px; }
+  .sp-list-item-head { font-weight:600; font-size:11px; margin-bottom:3px; color:#2a2620; }
+  .sp-list-fields { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
+  .sp-list-field { font-size:10px; color:#8a8278; }
+  .sp-list-field b { color:#2a2620; font-weight:500; }
+  .sp-text-block { padding:8px 26px 8px 8px; background:#faf8f3; border-radius:5px;
+    font-size:11px; line-height:1.6; color:#2a2620; position:relative; }
+</style>
+</head>
+<body>
+<div class="browser">
+  <!-- 浏览器顶部 -->
+  <div class="b-top">
+    <div class="b-tabs">
+      <div class="b-tab active"><span class="dot"></span> 在线网申系统 - 校招申请</div>
+      <div class="b-tab">FRESUME 求职工作台</div>
+    </div>
+    <div class="b-url">
+      <span class="lock">🔒</span>
+      <span class="url">https://campus.job-example.com/apply?company=example</span>
+      <span>★</span>
+    </div>
+  </div>
+
+  <div class="b-body">
+    <!-- 左侧招聘官网 -->
+    <div class="site">
+      <div class="site-head">
+        <div class="site-logo">XXX集团 校园招聘<small>ONLINE APPLICATION</small></div>
+        <div class="site-nav"><span>职位列表</span><span>我的申请</span><span>帮助</span></div>
+      </div>
+      <div class="site-body">
+        <div class="site-title">Java 后端开发工程师（校招）</div>
+        <div class="site-sub">工作地点：杭州 · 薪资：面议 · 简历投递截止：2026-09-30</div>
+        <div class="site-tip">✍ 提示：请从右侧"FRESUME 网申包助手"复制信息填写，避免手动输入出错</div>
+        <div class="site-card">
+          <h4>基本信息 *</h4>
+          <div class="site-form">
+            <div class="site-field"><label>姓名</label><input value="张三" class="filled"></div>
+            <div class="site-field"><label>手机号</label><input value="138 0000 0000" class="filled"></div>
+            <div class="site-field"><label>邮箱</label><input value="zhangsan@example.com" class="filled"></div>
+            <div class="site-field"><label>毕业院校</label><input value="浙江大学"></div>
+          </div>
+        </div>
+        <div class="site-card">
+          <h4>教育经历 *</h4>
+          <div class="site-form">
+            <div class="site-field"><label>学校</label><input placeholder="如：浙江大学"></div>
+            <div class="site-field"><label>学历</label><input placeholder="本科 / 硕士"></div>
+            <div class="site-field"><label>专业</label><input placeholder="如：计算机科学与技术"></div>
+            <div class="site-field"><label>毕业时间</label><input placeholder="2027-06"></div>
+          </div>
+        </div>
+        <div class="site-actions">
+          <button class="site-btn primary">保存并下一步</button>
+          <button class="site-btn ghost">暂存草稿</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧插件侧边栏 -->
+    <div class="panel">
+      <div class="sp-bar">
+        <div class="sp-bar-left">
+          <span class="sp-bar-title">岗位网申包</span>
+          <span class="sp-bar-stat">3 匹配 · 7 包</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="sp-chip">刷新</button>
+          <button class="sp-chip">退出</button>
+        </div>
+      </div>
+      <div class="sp-selector">
+        <select class="sp-select">
+          <option>阿里巴巴 · Java后端开发工程师（迭代版V2）</option>
+          <option>腾讯 · 前端开发工程师</option>
+          <option>字节跳动 · 数据分析师</option>
+        </select>
+      </div>
+      <div class="sp-detail-head">
+        <span class="sp-dh-title">阿里巴巴</span>
+        <span class="sp-dh-sep">·</span>
+        <span class="sp-dh-pos">Java后端开发工程师</span>
+        <span class="sp-dh-tag">已生成</span>
+        <span class="sp-dh-meta">08-06</span>
+      </div>
+      <div class="sp-tabs">
+        <div class="sp-tab active"><span class="sp-tab-dot"></span> 迭代版V2</div>
+        <div class="sp-tab"><span class="sp-tab-dot"></span> 首版</div>
+      </div>
+      <div class="sp-content">
+        <div class="sp-sections">
+          <div class="sp-section">
+            <div class="sp-section-head"><span>基本信息</span><button class="sp-section-copy">复制全部</button></div>
+            <div class="sp-section-body">
+              <div class="sp-field-card">
+                <div class="sp-field-label-mini">姓名</div>
+                <div class="sp-field-value">张三</div>
+                <button class="sp-field-copy">⧉</button>
+              </div>
+              <div class="sp-field-card">
+                <div class="sp-field-label-mini">手机</div>
+                <div class="sp-field-value">138 0000 0000</div>
+                <button class="sp-field-copy">⧉</button>
+              </div>
+              <div class="sp-field-card">
+                <div class="sp-field-label-mini">邮箱</div>
+                <div class="sp-field-value">zhangsan@example.com</div>
+                <button class="sp-field-copy">⧉</button>
+              </div>
+            </div>
+          </div>
+          <div class="sp-section">
+            <div class="sp-section-head"><span>教育经历</span><button class="sp-section-copy">复制全部</button></div>
+            <div class="sp-section-body">
+              <div class="sp-list-item">
+                <div class="sp-list-item-head">浙江大学 · 硕士</div>
+                <div class="sp-list-fields">
+                  <span class="sp-list-field"><b>专业</b> 计算机科学与技术</span>
+                  <span class="sp-list-field"><b>时间</b> 2024 - 2027</span>
+                </div>
+              </div>
+              <div class="sp-list-item">
+                <div class="sp-list-item-head">武汉大学 · 本科</div>
+                <div class="sp-list-fields">
+                  <span class="sp-list-field"><b>专业</b> 软件工程</span>
+                  <span class="sp-list-field"><b>时间</b> 2020 - 2024</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="sp-section sp-section--full">
+            <div class="sp-section-head"><span>工作经历</span><button class="sp-section-copy">复制全部</button></div>
+            <div class="sp-section-body">
+              <div class="sp-list-item">
+                <div class="sp-list-item-head">阿里巴巴 · Java 开发实习生（2025.06 - 2025.12）</div>
+                <div class="sp-list-fields">
+                  <span class="sp-list-field">负责电商订单系统的后端接口开发与性能优化，QPS 提升 30%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="sp-section">
+            <div class="sp-section-head"><span>个人奖项</span><button class="sp-section-copy">复制全部</button></div>
+            <div class="sp-section-body">
+              <div class="sp-text-block">国家奖学金（2023）<br>全国大学生程序设计竞赛银奖（2022）</div>
+            </div>
+          </div>
+          <div class="sp-section">
+            <div class="sp-section-head"><span>自我评价</span><button class="sp-section-copy">复制全部</button></div>
+            <div class="sp-section-body">
+              <div class="sp-text-block">3 年 Java 开发经验，熟悉 Spring Cloud 微服务体系，具备良好的团队协作与问题解决能力。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

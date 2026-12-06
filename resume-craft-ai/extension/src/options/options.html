@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>FRESUME 网申包助手 · 设置</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">FRESUME 网申包助手 · 设置</h1>
+
+    <section class="card">
+      <h2 class="card-title">后端地址</h2>
+      <p class="card-desc">FRESUME 主站后端 API 地址。开发期用 localhost，生产期填正式域名。</p>
+      <form id="api-form" class="form-row">
+        <input id="api-base" type="text" placeholder="http://localhost:8000" />
+        <button type="submit" class="btn btn-primary">保存</button>
+      </form>
+      <div id="api-saved" class="saved-tip" hidden>已保存</div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">登录状态</h2>
+      <div id="auth-info" class="auth-info">查询中…</div>
+      <button id="btn-logout" class="btn btn-ghost" type="button" hidden>退出登录</button>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">快捷键</h2>
+      <div class="shortcut-row">
+        <span>打开侧边栏</span>
+        <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>
+      </div>
+      <p class="card-desc">如快捷键冲突，可在浏览器扩展管理页（chrome://extensions/shortcuts）自定义。</p>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">关于</h2>
+      <p class="card-desc">FRESUME 网申包助手 v0.2.0</p>
+      <p class="card-desc">点击插件图标打开侧边栏，选择岗位网申包即可快速复制信息，粘贴到网申网站。无自动化填充，所有操作手动完成。</p>
+    </section>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

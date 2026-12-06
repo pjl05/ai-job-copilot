@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "FRESUME Application Pack Assistant",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "View application pack info and quickly copy-paste to job application sites.",
+    "description": "Extension description"
+  }
+}
