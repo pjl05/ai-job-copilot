@@ -1,0 +1,125 @@
+<p align="center">
+  <img src="./resume-craft-ai/frontend/public/logo.png" width="76" alt="AI Job Copilot Logo">
+</p>
+
+<p align="center">
+  <a href="./README.md">简体中文</a> · <b>English</b>
+</p>
+
+<p align="center">
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-1b1b18?style=flat-square&labelColor=1b1b18"></a>
+  <a href="https://github.com/pjl05/ai-job-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pjl05/ai-job-copilot?style=flat-square&color=2868b7&labelColor=1b1b18"></a>
+  <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Ollama-2868b7?style=flat-square&labelColor=1b1b18">
+  <img alt="Stack Web" src="https://img.shields.io/badge/Web-Vue3%20%2B%20FastAPI%20%2B%20Next.js-1b1b18?style=flat-square&labelColor=1b1b18">
+  <img alt="Stack Desktop" src="https://img.shields.io/badge/Desktop-Rust%20Tauri%20%2B%20PyQt6%20Whisper-1b1b18?style=flat-square&labelColor=1b1b18">
+</p>
+
+<h1 align="center">AI Job Copilot: Open-Source Full-Stack Career & Productivity Suite</h1>
+
+<p align="center">
+  <b>An end-to-end AI suite covering resume crafting & job autofill, company radar discovery, desktop coding/Q&A hotkeys, and local Whisper voice assistance.</b><br>
+  Battle-tested in competitions and live production, now fully open-sourced with native <b>BYOK (OpenAI-compatible / local Ollama)</b> and optional hosted license support.
+</p>
+
+<p align="center">
+  <img src="./resume-craft-ai/frontend/src/assets/docs/images/2-简历画布06-三级视图.jpg" width="100%"
+       alt="AI Job Copilot - Resume workspace three-column canvas with live preview, AI section breakdown, and scoring">
+</p>
+
+## Modules
+
+<p align="center">
+  <a href="#1-resume-craft-ai--ai-resume--application-workspace"><img alt="FResume" src="https://img.shields.io/badge/01-Resume%20Workspace-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
+  <a href="#2-company-radar-map--lbs-company-discovery-pwa"><img alt="Company Map" src="https://img.shields.io/badge/02-Company%20Radar%20Map-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
+  <a href="#3-algo-hotkey-assistant--lightweight-desktop-hotkey-helper"><img alt="AlgoAssistant" src="https://img.shields.io/badge/03-Algo%20Hotkey%20Helper-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
+  <a href="#4-voice-copilot-assistant--local-asr--ai-overlay"><img alt="Face Assistant" src="https://img.shields.io/badge/04-Voice%20AI%20Copilot-2868b7?style=for-the-badge&labelColor=1b1b18"></a>
+</p>
+
+---
+
+### 1. `resume-craft-ai` — AI Resume & Application Workspace
+
+- **Knowledge Base & 8-Step Guided Builder**: Structure your projects, internships, and metrics from scratch into a polished resume.
+- **Three-Column Resume Canvas**: Original PDF/DOCX preview paired with modular AI scoring, section-by-section conversational rewriting, and smart one-page compression.
+- **JD Matching Pipeline (SSE Streaming)**: Upload job descriptions or screenshots to extract key requirements, get match scores, tailored rewrite suggestions, and custom interview prep guides.
+- **Chrome MV3 Autofill Extension**: Extract and copy application profile fields directly inside any hiring portal sidebar.
+
+📖 Details: [`resume-craft-ai/README.md`](./resume-craft-ai/README.md)
+
+---
+
+### 2. `company-radar-map` — LBS Company Discovery PWA
+
+- **Map-First Company Explorer**: Uses geolocation and AMap JS API 2.0 POI search to surface nearby companies on an interactive map.
+- **AI Company & Role Fit Analysis**: Click any company for instant AI insights on business focus, suitable engineering roles, and personalized fit scoring.
+- **3 Flexible AI Modes**: Server `.env` direct key, browser-stored BYOK custom endpoint, or hosted license token.
+
+📖 Details: [`company-radar-map/README.md`](./company-radar-map/README.md)
+
+---
+
+### 3. `algo-hotkey-assistant` — Lightweight Desktop Hotkey Helper
+
+- **Rust + Tauri System Tray App**: Minimal footprint, runs silently in the background without clutter.
+- **Three Independent Hotkey Channels**:
+  - `Ctrl + Q` (Algorithms): Generates full solutions in your chosen language and copies to clipboard (with optional chunked pasting via `Ctrl + E`).
+  - `Ctrl + W` (General Q&A): Concise technical answers and study notes.
+  - `Ctrl + R` (Quick Choice Overlay): Subtle customizable bottom-right overlay with live appearance preview.
+
+📖 Details: [`algo-hotkey-assistant/README.md`](./algo-hotkey-assistant/README.md)
+
+---
+
+### 4. `voice-copilot-assistant` — Local ASR & AI Overlay
+
+- **100% Local Speech-to-Text**: Powered by `faster-whisper` + `webrtcvad` with microphone and Windows WASAPI loopback audio capture plus custom domain hotwords.
+- **Context Pre-Analysis & Session Memory**: Pre-analyze resumes, job descriptions, or study topics before starting a mock interview or meeting session.
+- **Built-in Connection Tester & Presets**: Configure DeepSeek, OpenAI, SiliconFlow, or local Ollama directly in the Qt settings panel.
+
+📖 Details: [`voice-copilot-assistant/README.md`](./voice-copilot-assistant/README.md)
+
+---
+
+## Connect Your Own AI (BYOK)
+
+Every tool in this suite speaks the standard **OpenAI-compatible `/v1/chat/completions` protocol** and includes compatibility guards for third-party providers (stripping DeepSeek-specific non-standard fields like `thinking` / `reasoning_effort` when using generic endpoints, handling empty streaming `choices` chunks, and cleaning Markdown JSON fences):
+
+| Provider | Base URL | Example Model |
+|---|---|---|
+| **DeepSeek** | `https://api.deepseek.com/v1` | `deepseek-chat` |
+| **OpenAI** | `https://api.openai.com/v1` | `gpt-4o-mini` |
+| **Qwen (DashScope)** | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` |
+| **SiliconFlow** | `https://api.siliconflow.cn/v1` | `Qwen/Qwen2.5-7B-Instruct` |
+| **Local Ollama** | `http://localhost:11434/v1` | `qwen2.5:7b` (no API key required) |
+
+---
+
+## Dual-Mode Architecture
+
+| Dimension | Open-Source / BYOK Mode | Hosted / Managed Mode (Optional) |
+|---|---|---|
+| **Target Audience** | Developers, technical users, self-hosters | Non-technical users wanting zero setup |
+| **AI Cost** | Pay providers directly with your own key, or run locally for free with Ollama | Uses managed server-side quota via activation codes |
+| **Privacy** | Keys & local audio stay on your device or browser `localStorage` | Handled by the self-hosted `license-server` |
+
+---
+
+## Quick Start
+
+```bash
+git clone https://github.com/pjl05/ai-job-copilot.git
+cd ai-job-copilot
+```
+
+Each subproject is self-contained—follow the `README.md` inside each folder (`resume-craft-ai`, `company-radar-map`, `algo-hotkey-assistant`, `voice-copilot-assistant`) to run or build.
+
+---
+
+## FAQ
+
+- **Are my API keys uploaded to any third-party server?** No. Desktop apps store keys locally in your user config directory; web apps store keys in your browser's `localStorage` and forward them statelessly without persistence or logging.
+- **Intended Use & Compliance:** `algo-hotkey-assistant` and `voice-copilot-assistant` are built as study, mock-interview practice, and real-time voice note-taking tools. Always comply with the rules of your school, employer, or testing platform.
+
+## License
+
+Released under the [MIT License](./LICENSE). If you find this suite helpful, a **Star ⭐** is always appreciated!
