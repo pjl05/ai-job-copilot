@@ -10,7 +10,7 @@ import zlib
 from typing import Callable
 from openai import OpenAI
 
-from config import config, is_local_llm_url, normalize_openai_base_url
+from config import config, normalize_openai_base_url
 from core.interview_context import InterviewContext
 from licensing import PRODUCT_ID, ensure_device_id, server_url
 
@@ -128,18 +128,18 @@ class LLMClient:
         """发送极简请求验证自定义 OpenAI 兼容配置是否可用。"""
         raw_base_url = base_url.strip()
         model_name = model.strip()
+        raw_key = api_key.strip()
         if not raw_base_url:
             raise ValueError('请填写 Base URL')
+        if not raw_key:
+            raise ValueError('请填写 API Key')
         if not model_name:
             raise ValueError('请填写 Model 名称')
 
         normalized_url = normalize_openai_base_url(raw_base_url)
-        raw_key = api_key.strip()
-        if not raw_key and not is_local_llm_url(normalized_url):
-            raise ValueError('非本地地址必须填写 API Key')
 
         client = OpenAI(
-            api_key=raw_key or 'ollama',
+            api_key=raw_key,
             base_url=normalized_url,
             default_headers={'Accept-Encoding': 'identity'},
             timeout=15.0,
@@ -171,8 +171,9 @@ class LLMClient:
 
         base_url = normalize_openai_base_url(config.custom_base_url)
         model = self._active_model()
-        raw_key = config.api_key.strip()
-        api_key = raw_key or ('ollama' if is_local_llm_url(base_url) else '')
+        api_key = config.api_key.strip()
+        if not api_key:
+            raise ValueError('请先填写 API Key')
         default_headers = {'Accept-Encoding': 'identity'}
         signature = (config.api_mode, api_key, base_url, model)
         if self._client is None or self._client_signature != signature:
@@ -302,10 +303,9 @@ class LLMClient:
             print(f'[LLM] 已忽略明确口头填充词: {question.strip()}')
             return None
 
-        self._ensure_client()
-        self.last_status = 'pending'
-
         try:
+            self._ensure_client()
+            self.last_status = 'pending'
             messages = [{'role': 'system', 'content': SYSTEM_PROMPT}]
             resume_text, job_text = self._interview_context.snapshot()
             analysis_text, hotwords = self._interview_context.analysis_snapshot()

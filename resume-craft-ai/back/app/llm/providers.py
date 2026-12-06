@@ -5,7 +5,7 @@ Single LLM (text) + Vision LLM (multimodal) per provider, all OpenAI-compatible.
 支持「平台默认模型 + 用户自定义模型（BYOK）」双模式：
 - 请求级通过 `contextvars.ContextVar` 注入 `CustomLLMConfig`（由 `CustomLLMMiddleware` 从请求头解析并负责清理）。
 - `get_llm()` 优先读取请求级覆盖配置并从按 `(api_key, base_url, model, ...)` 缓存的客户端池返回实例；否则回退到系统默认 `settings.llm_*`。
-- 仅当模型名包含 `deepseek` 时附带 `extra_body={"thinking": {"type": "disabled"}}`，兼容 OpenAI / Qwen / Kimi / Ollama 等模型。
+- 仅当模型名包含 `deepseek` 时附带 `extra_body={"thinking": {"type": "disabled"}}`，兼容 OpenAI / Qwen / Kimi 等主流云端模型。
 """
 from __future__ import annotations
 
@@ -18,8 +18,6 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 
 from app.core.config import settings
-
-_LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "0.0.0.0", "::1"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,19 +35,12 @@ _request_llm_override: ContextVar[CustomLLMConfig | None] = ContextVar(
 )
 
 
-def is_local_llm_url(url: str) -> bool:
-    """判断规范化后的 Base URL 是否指向本机/局域网本地推理服务（如 Ollama / LM Studio）。"""
-    parsed = urlparse(url)
-    host = (parsed.hostname or "").lower()
-    return host in _LOCAL_HOSTS or host.endswith(".local")
-
-
 def normalize_llm_base_url(raw_url: str) -> str:
     """校验并规范化 OpenAI 兼容 Base URL。
 
     - 仅允许 http:// 与 https:// 协议且必须包含合法主机名。
     - 去除首尾空白及末尾多余斜杠，若误贴了 `/chat/completions` 后缀则自动剥离。
-    - 若路径为空（如 `https://api.openai.com` 或 `http://localhost:11434`），自动补全 `/v1`；
+    - 若路径为空（如 `https://api.openai.com`），自动补全 `/v1`；
       若已包含自定义版本路径（如 `/v1`、`/compatible-mode/v1`、`/api/paas/v4`），保留原路径。
     """
     raw = (raw_url or "").strip()
@@ -90,17 +81,12 @@ def parse_custom_llm_headers(
     if not raw_model:
         raise ValueError("使用自定义 AI 模型时必须填写模型名称（Model）")
 
-    resolved_key = raw_key
-    if not resolved_key:
-        if is_local_llm_url(normalized_url):
-            # 本地 Ollama / vLLM / LM Studio 通常无需真实鉴权，使用占位 key
-            resolved_key = "ollama"
-        else:
-            raise ValueError("远程自定义 AI 模型必须提供 API Key")
+    if not raw_key:
+        raise ValueError("使用自定义 AI 模型时必须提供 API Key")
 
     return CustomLLMConfig(
         base_url=normalized_url,
-        api_key=resolved_key,
+        api_key=raw_key,
         model=raw_model,
     )
 
@@ -159,7 +145,7 @@ def build_chat_openai(
     if _should_disable_thinking(model):
         # deepseek-v4-flash 等模型默认开启 thinking 模式，会把输出预算耗在
         # reasoning_content 上导致 content 为空；仅对 deepseek 模型附带此字段，
-        # 避免 OpenAI / Qwen / Kimi / Ollama 等上游返回 400。
+        # 避免 OpenAI / Qwen / Kimi 等上游返回 400。
         kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
     return ChatOpenAI(**kwargs)
 

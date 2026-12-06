@@ -67,7 +67,8 @@ const EMPTY_CUSTOM_LLM: CustomLlmConfig = { baseUrl: "", apiKey: "", model: "" }
 const LLM_PRESETS = [
   { id: "deepseek", label: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
   { id: "openai", label: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
-  { id: "ollama", label: "本地 Ollama", baseUrl: "http://localhost:11434/v1", model: "qwen2.5:7b" },
+  { id: "qwen", label: "通义千问 Qwen", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
+  { id: "siliconflow", label: "硅基流动 SiliconFlow", baseUrl: "https://api.siliconflow.cn/v1", model: "deepseek-ai/DeepSeek-V3" },
 ] as const;
 
 function browserDeviceId() {
@@ -92,7 +93,12 @@ function isAsciiPrintable(value: string) {
 }
 
 function isCustomLlmReady(config: CustomLlmConfig) {
-  return Boolean(config.baseUrl.trim() && config.model.trim() && isValidHttpUrl(config.baseUrl));
+  return Boolean(
+    config.baseUrl.trim() &&
+    config.apiKey.trim() &&
+    config.model.trim() &&
+    isValidHttpUrl(config.baseUrl),
+  );
 }
 
 function validateCustomLlmDraft(draft: CustomLlmConfig): string | null {
@@ -101,6 +107,7 @@ function validateCustomLlmDraft(draft: CustomLlmConfig): string | null {
   const model = draft.model.trim();
   if (!baseUrl) return "请填写 Base URL，例如 https://api.deepseek.com/v1";
   if (!isValidHttpUrl(baseUrl)) return "Base URL 格式无效，请以 http:// 或 https:// 开头";
+  if (!apiKey) return "请填写 API Key，例如 sk-...";
   if (!model) return "请填写模型名称（Model），例如 deepseek-chat";
   if (!isAsciiPrintable(baseUrl) || !isAsciiPrintable(apiKey) || !isAsciiPrintable(model)) {
     return "Base URL、API Key 和模型名称仅支持英文字符与标准符号，请勿包含中文或特殊字符";
@@ -141,10 +148,8 @@ function buildLlmHeaders(
   };
   if (mode === "custom") {
     headers["X-LLM-Base-URL"] = custom.baseUrl.trim();
+    headers["X-LLM-API-Key"] = custom.apiKey.trim();
     headers["X-LLM-Model"] = custom.model.trim();
-    if (custom.apiKey.trim()) {
-      headers["X-LLM-API-Key"] = custom.apiKey.trim();
-    }
   } else if (mode === "license") {
     headers["X-API-Access-Token"] = accessToken;
     headers["X-Device-ID"] = devId;
@@ -1145,13 +1150,13 @@ export default function Home() {
             <span><Building2 size={22} /></span>
             <div>
               <strong>找公司</strong>
-              <small>AI 接入配置 · OpenAI 兼容 / 本地 Ollama / CMAP 授权</small>
+              <small>AI 接入配置 · OpenAI 兼容云端模型 / CMAP 授权</small>
             </div>
           </div>
 
           <div className="activation-intro">
             <h1>配置 AI 服务开始使用</h1>
-            <p>可直接使用自己的 OpenAI 兼容接口或本地 Ollama，也可输入统一许可证平台提供的 CMAP 激活码。</p>
+            <p>可直接使用自己的 OpenAI 兼容云端模型接口，也可输入统一许可证平台提供的 CMAP 激活码。</p>
           </div>
 
           <div className="mode-tabs" role="tablist" aria-label="AI 接入方式">
@@ -1163,7 +1168,7 @@ export default function Home() {
               onClick={() => { setOnboardingTab("custom"); setTestResult(null); }}
             >
               <Cpu size={15} />
-              <span>自定义 AI 模型（OpenAI 兼容 / 本地 Ollama）</span>
+              <span>自定义 AI 模型（OpenAI 兼容）</span>
             </button>
             <button
               type="button"
@@ -1206,7 +1211,7 @@ export default function Home() {
                     type="url"
                     value={customDraft.baseUrl}
                     onChange={(event) => { setCustomDraft((current) => ({ ...current, baseUrl: event.target.value })); setTestResult(null); }}
-                    placeholder="https://api.deepseek.com/v1 或 http://localhost:11434/v1"
+                    placeholder="https://api.deepseek.com/v1"
                     autoComplete="off"
                     spellCheck={false}
                     required
@@ -1220,9 +1225,10 @@ export default function Home() {
                       type={showApiKey ? "text" : "password"}
                       value={customDraft.apiKey}
                       onChange={(event) => { setCustomDraft((current) => ({ ...current, apiKey: event.target.value })); setTestResult(null); }}
-                      placeholder="sk-...（云端服务必填，本地 Ollama 可留空）"
+                      placeholder="sk-..."
                       autoComplete="off"
                       spellCheck={false}
+                      required
                     />
                     <button
                       type="button"
@@ -1241,7 +1247,7 @@ export default function Home() {
                     type="text"
                     value={customDraft.model}
                     onChange={(event) => { setCustomDraft((current) => ({ ...current, model: event.target.value })); setTestResult(null); }}
-                    placeholder="deepseek-chat / gpt-4o-mini / qwen2.5:7b"
+                    placeholder="deepseek-chat / gpt-4o-mini / qwen-plus"
                     autoComplete="off"
                     spellCheck={false}
                     required
@@ -1554,7 +1560,7 @@ export default function Home() {
                       type="url"
                       value={customDraft.baseUrl}
                       onChange={(event) => { setCustomDraft((current) => ({ ...current, baseUrl: event.target.value })); setTestResult(null); }}
-                      placeholder="https://api.deepseek.com/v1 或 http://localhost:11434/v1"
+                      placeholder="https://api.deepseek.com/v1"
                       autoComplete="off"
                       spellCheck={false}
                       required
@@ -1568,9 +1574,10 @@ export default function Home() {
                         type={showApiKey ? "text" : "password"}
                         value={customDraft.apiKey}
                         onChange={(event) => { setCustomDraft((current) => ({ ...current, apiKey: event.target.value })); setTestResult(null); }}
-                        placeholder="sk-...（本地 Ollama 可留空）"
+                        placeholder="sk-..."
                         autoComplete="off"
                         spellCheck={false}
+                        required
                       />
                       <button
                         type="button"
@@ -1589,7 +1596,7 @@ export default function Home() {
                       type="text"
                       value={customDraft.model}
                       onChange={(event) => { setCustomDraft((current) => ({ ...current, model: event.target.value })); setTestResult(null); }}
-                      placeholder="deepseek-chat / gpt-4o-mini / qwen2.5:7b"
+                      placeholder="deepseek-chat / gpt-4o-mini / qwen-plus"
                       autoComplete="off"
                       spellCheck={false}
                       required

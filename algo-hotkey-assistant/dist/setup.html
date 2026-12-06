@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlgoAssistant - 配置</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      overflow: auto;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #FAFAFA;
+      color: #111;
+      font-size: 14px;
+    }
+    .container {
+      padding: 24px 28px;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #333;
+    }
+    .input-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #E5E5E5;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: "SF Mono", "JetBrains Mono", "Consolas", monospace;
+      background: #FFF;
+      transition: border-color 0.15s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .input-wrap.has-toggle input {
+      padding-right: 64px;
+    }
+    select {
+      cursor: pointer;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #3B82F6;
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 4px;
+      margin-bottom: 14px;
+      background: #EFEFEF;
+      border-radius: 8px;
+    }
+    .mode-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #555;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .mode-tab span {
+      font-size: 10px;
+      font-weight: 400;
+      color: #777;
+    }
+    .mode-tab.active {
+      background: #FFF;
+      color: #111;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .mode-tab.active span {
+      color: #555;
+    }
+    .mode-panel[hidden] {
+      display: none !important;
+    }
+    .panel-card {
+      padding: 12px;
+      margin-bottom: 14px;
+      background: #FFF;
+      border: 1px solid #E5E5E5;
+      border-radius: 8px;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .preset-btn {
+      flex: 0 0 auto;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #E5E5E5;
+      background: #F7F7F7;
+      color: #333;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover {
+      background: #EFEFEF;
+    }
+    .preset-btn.active {
+      background: #111;
+      color: #FFF;
+      border-color: #111;
+    }
+    .field-hint {
+      font-size: 10px;
+      color: #777;
+      margin-top: -4px;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+    .delivery-row {
+      display: grid;
+      grid-template-columns: 1fr 150px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .delivery-row input:disabled { background: #F3F4F6; color: #999; }
+    .choice-settings {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .choice-setting {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10px;
+      color: #666;
+    }
+    .choice-setting input { padding: 8px; }
+    .choice-setting input[type="color"] {
+      height: 34px;
+      padding: 3px;
+      cursor: pointer;
+    }
+    .choice-settings-hint {
+      margin-bottom: 12px;
+      color: #888;
+      font-size: 10px;
+    }
+    .toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      flex: 0 0 auto;
+      background: none;
+      border: none;
+      color: #999;
+      cursor: pointer;
+      font-size: 11px;
+      padding: 4px 8px;
+    }
+    .toggle:hover { color: #333; }
+    .lang-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .lang-row select { flex: 1; }
+    .lang-row .lang-custom {
+      flex: 0 0 auto;
+      width: 80px;
+      text-align: center;
+      padding: 9px 8px;
+    }
+    .lang-row .lang-custom.is-on {
+      background: #111;
+      color: #FFF;
+      border-color: #111;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+    .actions button, .license-row button {
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .actions button {
+      flex: 1;
+    }
+    .btn-primary {
+      background: #111;
+      color: #FFF;
+    }
+    .btn-primary:hover { background: #333; }
+    .btn-primary:disabled {
+      background: #CCC;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: transparent;
+      color: #666;
+      border: 1px solid #DDD !important;
+    }
+    .btn-secondary:hover { background: #F5F5F5; }
+    .status {
+      font-size: 12px;
+      margin-top: 8px;
+      min-height: 16px;
+    }
+    .status.error { color: #DC2626; }
+    .status.success { color: #059669; }
+    .license-card {
+      padding: 12px;
+      margin-bottom: 14px;
+      border: 1px solid #F59E0B;
+      border-radius: 8px;
+      background: #FFFBEB;
+    }
+    .license-card.active { border-color: #10B981; background: #ECFDF5; }
+    .license-row { display: flex; gap: 8px; margin-top: 8px; }
+    .license-row[hidden] { display: none; }
+    .license-row input { flex: 1; }
+    .license-row button { flex: 0 0 80px; background: #111; color: #FFF; }
+    .license-title { font-size: 12px; font-weight: 700; }
+    .license-desc {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #666;
+      line-height: 1.5;
+    }
+
+    .channels {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .channel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px;
+      background: #F5F5F5;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    .ch-tag {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #FFF;
+    }
+    .ch-tag.algo { background: #111; }
+    .ch-tag.qa   { background: #3B82F6; }
+    .ch-tag.choice { background: #7C3AED; }
+    .ch-hotkey {
+      font-family: "SF Mono", "JetBrains Mono", "Consolas", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: #111;
+    }
+    .shortcut-action { color: #555; font-weight: 600; margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AlgoAssistant 配置</h1>
+
+    <div class="mode-tabs" id="modeTabs" role="tablist">
+      <button class="mode-tab active" id="modePersonalBtn" type="button" data-mode="personal" role="tab" aria-selected="true">
+        自定义模型
+        <span>OpenAI 兼容云端模型</span>
+      </button>
+      <button class="mode-tab" id="modePlatformBtn" type="button" data-mode="platform" role="tab" aria-selected="false">
+        平台激活码
+        <span>免配置体验</span>
+      </button>
+    </div>
+
+    <div class="mode-panel panel-card" id="personalPanel">
+      <label>常用模型预设</label>
+      <div class="preset-row" id="presetRow">
+        <button class="preset-btn" type="button" data-preset="deepseek">DeepSeek</button>
+        <button class="preset-btn" type="button" data-preset="openai">OpenAI</button>
+        <button class="preset-btn" type="button" data-preset="qwen">通义千问</button>
+        <button class="preset-btn" type="button" data-preset="siliconflow">硅基流动</button>
+        <button class="preset-btn" type="button" data-preset="kimi">Kimi</button>
+      </div>
+
+      <label for="baseUrl">Base URL</label>
+      <div class="input-wrap">
+        <input id="baseUrl" type="text" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <label for="key" id="keyLabel">API Key</label>
+      <div class="input-wrap has-toggle">
+        <input id="key" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+        <button class="toggle" id="toggle" type="button">显示</button>
+      </div>
+      <div class="field-hint" id="keyHint">支持 DeepSeek、OpenAI、通义千问、硅基流动、Kimi 等 OpenAI 兼容云端接口。</div>
+
+      <label for="customModel">Model 名称</label>
+      <div class="input-wrap" style="margin-bottom: 0;">
+        <input id="customModel" type="text" placeholder="deepseek-chat" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+
+    <div class="mode-panel" id="platformPanel" hidden>
+      <div class="license-card" id="licenseCard">
+        <div class="license-title" id="licenseTitle">官方激活码（免配置体验）</div>
+        <div class="license-row">
+          <input id="licenseCode" type="text" placeholder="ALGO-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" />
+          <button id="activateLicense" type="button">激活</button>
+        </div>
+        <div class="license-desc" id="licenseDesc">输入 <code>ALGO-...</code> 激活码后即可免配置使用平台 AI 服务；无需填写个人 API Key。</div>
+        <div class="status" id="licenseStatus"></div>
+      </div>
+    </div>
+
+    <label for="lang">算法题解答语言</label>
+    <div class="lang-row">
+      <select id="lang">
+        <option value="Java">Java</option>
+        <option value="Python">Python</option>
+        <option value="C++">C++</option>
+        <option value="Go">Go</option>
+        <option value="Rust">Rust</option>
+        <option value="JavaScript">JavaScript</option>
+        <option value="TypeScript">TypeScript</option>
+        <option value="C#">C#</option>
+        <option value="C">C</option>
+        <option value="Ruby">Ruby</option>
+        <option value="Swift">Swift</option>
+        <option value="Kotlin">Kotlin</option>
+        <option value="PHP">PHP</option>
+      </select>
+      <button class="lang-custom" id="langCustom" type="button">自定义</button>
+    </div>
+
+    <label for="algoMode">算法题输出方式</label>
+    <div class="delivery-row">
+      <select id="algoMode">
+        <option value="segmented">分段复制</option>
+        <option value="full">一次复制</option>
+      </select>
+      <input id="algoChunkSize" aria-label="算法题每段字符数" title="每段字符数" type="number" min="10" max="5000" step="10" value="500" />
+    </div>
+
+    <label for="qaMode">通用题输出方式</label>
+    <div class="delivery-row">
+      <select id="qaMode">
+        <option value="full">一次复制</option>
+        <option value="segmented">分段复制</option>
+      </select>
+      <input id="qaChunkSize" aria-label="通用题每段字符数" title="每段字符数" type="number" min="10" max="5000" step="10" value="500" disabled />
+    </div>
+
+    <label for="choiceFontSize">选择题浮层</label>
+    <div class="choice-settings">
+      <label class="choice-setting">字体大小(px)
+        <input id="choiceFontSize" type="number" min="6" max="72" step="1" value="9" />
+      </label>
+      <label class="choice-setting">字体颜色
+        <input id="choiceColor" type="color" value="#000000" />
+      </label>
+      <label class="choice-setting">透明度
+        <input id="choiceOpacity" type="number" min="0.05" max="1" step="0.05" value="0.58" />
+      </label>
+      <label class="choice-setting">显示时间(秒)
+        <input id="choiceDuration" type="number" min="0.25" max="30" step="0.25" value="2" />
+      </label>
+      <label class="choice-setting">水平偏移(px)
+        <input id="choiceOffsetX" type="number" min="-1000" max="1000" step="1" value="0" />
+      </label>
+      <label class="choice-setting">垂直偏移(px)
+        <input id="choiceOffsetY" type="number" min="-1000" max="1000" step="1" value="2" />
+      </label>
+    </div>
+    <div class="choice-settings-hint">修改后会在右下角实时预览“13”。水平负数向左、正数向右；垂直负数向上、正数向下。</div>
+
+    <div class="channels">
+      <div class="channel">
+        <span class="ch-tag algo">算法题</span>
+        <span class="shortcut-action">生成答案</span>
+        <span class="ch-hotkey ch-trigger">Ctrl + Q</span>
+        <span class="shortcut-action">复制下一段</span>
+        <span class="ch-hotkey ch-next">Ctrl + E</span>
+      </div>
+      <div class="channel">
+        <span class="ch-tag qa">通用题</span>
+        <span class="shortcut-action">生成答案</span>
+        <span class="ch-hotkey ch-trigger">Ctrl + W</span>
+        <span class="shortcut-action">复制下一段</span>
+        <span class="ch-hotkey ch-next">Ctrl + Shift + E</span>
+      </div>
+      <div class="channel choice-channel">
+        <span class="ch-tag choice">选择题</span>
+        <span class="shortcut-action">闪现答案</span>
+        <span class="ch-hotkey ch-trigger">Ctrl + R</span>
+        <span class="shortcut-action">A=1 / B=2</span>
+        <span class="ch-hotkey">外观可自定义</span>
+      </div>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <div class="actions">
+      <button class="btn-secondary" id="later" type="button">稍后</button>
+      <button class="btn-primary" id="save" type="button">保存并启动</button>
+    </div>
+  </div>
+
+  <script>
+    const { invoke } = window.__TAURI__.core;
+    const { getCurrentWindow } = window.__TAURI__.window;
+
+    const MODEL_PRESETS = {
+      deepseek: {
+        baseUrl: 'https://api.deepseek.com/v1',
+        model: 'deepseek-chat',
+      },
+      openai: {
+        baseUrl: 'https://api.openai.com/v1',
+        model: 'gpt-4o-mini',
+      },
+      qwen: {
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        model: 'qwen-plus',
+      },
+      siliconflow: {
+        baseUrl: 'https://api.siliconflow.cn/v1',
+        model: 'deepseek-ai/DeepSeek-V3',
+      },
+      kimi: {
+        baseUrl: 'https://api.moonshot.cn/v1',
+        model: 'moonshot-v1-8k',
+      },
+    };
+
+    const modeTabs = document.getElementById('modeTabs');
+    const modePersonalBtn = document.getElementById('modePersonalBtn');
+    const modePlatformBtn = document.getElementById('modePlatformBtn');
+    const personalPanel = document.getElementById('personalPanel');
+    const platformPanel = document.getElementById('platformPanel');
+    const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
+    const baseUrlInput = document.getElementById('baseUrl');
+    const keyInput = document.getElementById('key');
+    const keyHint = document.getElementById('keyHint');
+    const customModelInput = document.getElementById('customModel');
+    const toggle = document.getElementById('toggle');
+    const saveBtn = document.getElementById('save');
+    const laterBtn = document.getElementById('later');
+    const status = document.getElementById('status');
+    let langSelect = document.getElementById('lang');
+    const langCustom = document.getElementById('langCustom');
+    const algoMode = document.getElementById('algoMode');
+    const qaMode = document.getElementById('qaMode');
+    const algoChunkSizeInput = document.getElementById('algoChunkSize');
+    const qaChunkSizeInput = document.getElementById('qaChunkSize');
+    const choiceFontSizeInput = document.getElementById('choiceFontSize');
+    const choiceColorInput = document.getElementById('choiceColor');
+    const choiceOpacityInput = document.getElementById('choiceOpacity');
+    const choiceDurationInput = document.getElementById('choiceDuration');
+    const choiceOffsetXInput = document.getElementById('choiceOffsetX');
+    const choiceOffsetYInput = document.getElementById('choiceOffsetY');
+    const licenseCard = document.getElementById('licenseCard');
+    const licenseTitle = document.getElementById('licenseTitle');
+    const licenseCode = document.getElementById('licenseCode');
+    const licenseDesc = document.getElementById('licenseDesc');
+    const activateLicenseBtn = document.getElementById('activateLicense');
+    const licenseStatus = document.getElementById('licenseStatus');
+
+    let currentApiMode = 'personal';
+    let licenseActive = false;
+    let hasPersonalApiKey = false;
+    let platformApiActive = false;
+
+    const PRESET = new Set(Array.from(langSelect.options).map(o => o.value));
+
+    function isValidHttpUrl(url) {
+      try {
+        const parsed = new URL(url.trim());
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function syncPresetHighlight() {
+      const normalizedUrl = baseUrlInput.value.trim().replace(/\/+$/, '').toLowerCase();
+      presetButtons.forEach((btn) => {
+        const preset = MODEL_PRESETS[btn.dataset.preset];
+        const match = preset && preset.baseUrl.toLowerCase() === normalizedUrl;
+        btn.classList.toggle('active', Boolean(match));
+      });
+    }
+
+    function syncKeyPlaceholder() {
+      keyInput.placeholder = hasPersonalApiKey ? '已配置，留空保持不变' : 'sk-...';
+      keyHint.textContent = '支持 DeepSeek、OpenAI、通义千问、硅基流动、Kimi 等 OpenAI 兼容云端接口。';
+    }
+
+    function setApiMode(mode) {
+      currentApiMode = mode === 'platform' ? 'platform' : 'personal';
+      const isPlatform = currentApiMode === 'platform';
+      modePersonalBtn.classList.toggle('active', !isPlatform);
+      modePlatformBtn.classList.toggle('active', isPlatform);
+      modePersonalBtn.setAttribute('aria-selected', String(!isPlatform));
+      modePlatformBtn.setAttribute('aria-selected', String(isPlatform));
+      personalPanel.hidden = isPlatform;
+      platformPanel.hidden = !isPlatform;
+      if (status.classList.contains('error')) {
+        status.textContent = '';
+        status.className = 'status';
+      }
+    }
+
+    function markLicenseActive() {
+      licenseActive = true;
+      platformApiActive = true;
+      licenseCard.classList.add('active');
+      licenseTitle.textContent = '平台激活成功';
+      licenseDesc.textContent = '已完成设备绑定并获取平台 AI 访问权限，点击下方“保存并启动”即可使用。';
+      licenseStatus.textContent = '';
+      licenseStatus.className = 'status';
+      licenseCode.closest('.license-row').hidden = true;
+      licenseCode.disabled = true;
+      activateLicenseBtn.textContent = '已激活';
+      activateLicenseBtn.disabled = true;
+    }
+
+    modePersonalBtn.addEventListener('click', () => setApiMode('personal'));
+    modePlatformBtn.addEventListener('click', () => setApiMode('platform'));
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = MODEL_PRESETS[btn.dataset.preset];
+        if (!preset) return;
+        baseUrlInput.value = preset.baseUrl;
+        customModelInput.value = preset.model;
+        syncPresetHighlight();
+        syncKeyPlaceholder();
+      });
+    });
+
+    baseUrlInput.addEventListener('input', () => {
+      syncPresetHighlight();
+      syncKeyPlaceholder();
+    });
+
+    toggle.addEventListener('click', () => {
+      const isPassword = keyInput.type === 'password';
+      keyInput.type = isPassword ? 'text' : 'password';
+      toggle.textContent = isPassword ? '隐藏' : '显示';
+    });
+
+    laterBtn.addEventListener('click', async () => {
+      await getCurrentWindow().hide();
+    });
+
+    activateLicenseBtn.addEventListener('click', async () => {
+      const code = licenseCode.value.trim();
+      if (!code) {
+        licenseStatus.textContent = '请输入 ALGO- 开头的激活码';
+        licenseStatus.className = 'status error';
+        return;
+      }
+      activateLicenseBtn.disabled = true;
+      activateLicenseBtn.textContent = '连接中';
+      licenseStatus.textContent = '';
+      try {
+        const result = await invoke('activate_license', { code });
+        licenseActive = Boolean(result.valid);
+        platformApiActive = Boolean(result.api_access_active);
+        markLicenseActive();
+      } catch (e) {
+        licenseStatus.textContent = String(e);
+        licenseStatus.className = 'status error';
+        activateLicenseBtn.disabled = false;
+        activateLicenseBtn.textContent = '激活';
+      }
+    });
+    licenseCode.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') activateLicenseBtn.click();
+    });
+
+    // "自定义"按钮:在预设下拉和自由输入之间切换
+    let customMode = false;
+    langCustom.addEventListener('click', () => {
+      if (!customMode) {
+        const current = langSelect.value;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = 'lang';
+        input.value = current;
+        input.placeholder = '输入任意语言,如 Python3 / Dart';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.style.flex = '1';
+        langSelect.replaceWith(input);
+        langSelect = input;
+
+        langCustom.textContent = '使用预设';
+        langCustom.classList.add('is-on');
+        customMode = true;
+
+        input.focus();
+        input.select();
+      } else {
+        const current = document.getElementById('lang').value;
+        const newSelect = document.createElement('select');
+        newSelect.id = 'lang';
+        for (const v of PRESET) {
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.textContent = v;
+          newSelect.appendChild(opt);
+        }
+        newSelect.value = PRESET.has(current) ? current : PRESET.values().next().value;
+        const oldInput = document.getElementById('lang');
+        oldInput.replaceWith(newSelect);
+        langSelect = newSelect;
+
+        langCustom.textContent = '自定义';
+        langCustom.classList.remove('is-on');
+        customMode = false;
+      }
+    });
+
+    function getLanguageValue() {
+      const el = document.getElementById('lang');
+      return el ? el.value.trim() : '';
+    }
+
+    function syncDeliveryInputs() {
+      algoChunkSizeInput.disabled = algoMode.value !== 'segmented';
+      qaChunkSizeInput.disabled = qaMode.value !== 'segmented';
+    }
+
+    algoMode.addEventListener('change', syncDeliveryInputs);
+    qaMode.addEventListener('change', syncDeliveryInputs);
+
+    const choicePreviewInputs = [
+      choiceFontSizeInput,
+      choiceColorInput,
+      choiceOpacityInput,
+      choiceDurationInput,
+      choiceOffsetXInput,
+      choiceOffsetYInput,
+    ];
+    let choicePreviewTimer = null;
+
+    function scheduleChoicePreview() {
+      clearTimeout(choicePreviewTimer);
+      choicePreviewTimer = setTimeout(async () => {
+        const fontSize = Number.parseInt(choiceFontSizeInput.value, 10);
+        const opacity = Number.parseFloat(choiceOpacityInput.value);
+        const duration = Number.parseFloat(choiceDurationInput.value);
+        const offsetX = Number.parseInt(choiceOffsetXInput.value, 10);
+        const offsetY = Number.parseInt(choiceOffsetYInput.value, 10);
+        if (!Number.isInteger(fontSize) || fontSize < 6 || fontSize > 72 ||
+            !Number.isFinite(opacity) || opacity < 0.05 || opacity > 1 ||
+            !Number.isFinite(duration) || duration < 0.25 || duration > 30 ||
+            !Number.isInteger(offsetX) || Math.abs(offsetX) > 1000 ||
+            !Number.isInteger(offsetY) || Math.abs(offsetY) > 1000) {
+          return;
+        }
+        try {
+          await invoke('preview_choice_overlay', {
+            choiceFontSize: fontSize,
+            choiceColor: choiceColorInput.value,
+            choiceOpacity: opacity,
+            choiceDurationMs: Math.round(duration * 1000),
+            choiceOffsetX: offsetX,
+            choiceOffsetY: offsetY,
+          });
+        } catch (error) {
+          console.warn('选择题浮层预览失败:', error);
+        }
+      }, 140);
+    }
+
+    choicePreviewInputs.forEach(input => input.addEventListener('input', scheduleChoicePreview));
+
+    saveBtn.addEventListener('click', async () => {
+      const baseUrl = baseUrlInput.value.trim().replace(/\/+$/, '');
+      const key = keyInput.value.trim();
+      const customModel = customModelInput.value.trim();
+      const lang = getLanguageValue();
+      const algoChunkSize = Number.parseInt(algoChunkSizeInput.value, 10);
+      const qaChunkSize = Number.parseInt(qaChunkSizeInput.value, 10);
+      const choiceFontSize = Number.parseInt(choiceFontSizeInput.value, 10);
+      const choiceOpacity = Number.parseFloat(choiceOpacityInput.value);
+      const choiceDuration = Number.parseFloat(choiceDurationInput.value);
+      const choiceOffsetX = Number.parseInt(choiceOffsetXInput.value, 10);
+      const choiceOffsetY = Number.parseInt(choiceOffsetYInput.value, 10);
+
+      if (![algoChunkSize, qaChunkSize].every(size => Number.isInteger(size) && size >= 10 && size <= 5000)) {
+        status.textContent = '两种题型的每段字符数均需在 10 到 5000 之间';
+        status.className = 'status error';
+        return;
+      }
+      if (!Number.isInteger(choiceFontSize) || choiceFontSize < 6 || choiceFontSize > 72 ||
+          !Number.isFinite(choiceOpacity) || choiceOpacity < 0.05 || choiceOpacity > 1 ||
+          !Number.isFinite(choiceDuration) || choiceDuration < 0.25 || choiceDuration > 30 ||
+          !Number.isInteger(choiceOffsetX) || Math.abs(choiceOffsetX) > 1000 ||
+          !Number.isInteger(choiceOffsetY) || Math.abs(choiceOffsetY) > 1000) {
+        status.textContent = '选择题浮层参数超出允许范围';
+        status.className = 'status error';
+        return;
+      }
+
+      if (currentApiMode === 'personal') {
+        if (!baseUrl || !isValidHttpUrl(baseUrl)) {
+          status.textContent = '请输入有效的 Base URL（需以 http:// 或 https:// 开头）';
+          status.className = 'status error';
+          return;
+        }
+        if (!customModel) {
+          status.textContent = '请填写 Model 名称（如 deepseek-chat / gpt-4o-mini / qwen-plus）';
+          status.className = 'status error';
+          return;
+        }
+        if (!key && !hasPersonalApiKey) {
+          status.textContent = '请输入 API Key';
+          status.className = 'status error';
+          return;
+        }
+      } else {
+        if (!licenseActive || !platformApiActive) {
+          status.textContent = '请先输入 ALGO-... 激活码完成平台模式激活';
+          status.className = 'status error';
+          return;
+        }
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = '保存中...';
+      status.textContent = '';
+      let saved = false;
+      try {
+        await invoke('save_settings', {
+          apiKey: currentApiMode === 'personal' ? (key || null) : null,
+          apiMode: currentApiMode,
+          baseUrl: currentApiMode === 'personal' ? baseUrl : null,
+          customModel: currentApiMode === 'personal' ? customModel : null,
+          algoLanguage: lang || null,
+          algoSegmented: algoMode.value === 'segmented',
+          algoChunkSize,
+          qaSegmented: qaMode.value === 'segmented',
+          qaChunkSize,
+          choiceFontSize,
+          choiceColor: choiceColorInput.value,
+          choiceOpacity,
+          choiceDurationMs: Math.round(choiceDuration * 1000),
+          choiceOffsetX,
+          choiceOffsetY,
+        });
+        if (currentApiMode === 'personal' && key) {
+          hasPersonalApiKey = true;
+          keyInput.value = '';
+          syncKeyPlaceholder();
+        }
+        saved = true;
+        status.textContent = '已保存';
+        status.className = 'status success';
+      } catch (e) {
+        status.textContent = '保存失败: ' + e;
+        status.className = 'status error';
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '保存并启动';
+      }
+      if (saved) {
+        await getCurrentWindow().hide();
+      }
+    });
+
+    [baseUrlInput, keyInput, customModelInput].forEach((input) => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveBtn.click();
+      });
+    });
+
+    // 加载现有配置，初始化双模式表单与各项默认值
+    (async () => {
+      try {
+        const cfg = await invoke('get_settings');
+        hasPersonalApiKey = Boolean(cfg.has_personal_api_key);
+        platformApiActive = Boolean(cfg.platform_api_active);
+        licenseActive = Boolean(cfg.license_active);
+
+        baseUrlInput.value = cfg.base_url || MODEL_PRESETS.deepseek.baseUrl;
+        customModelInput.value = cfg.custom_model || MODEL_PRESETS.deepseek.model;
+        syncPresetHighlight();
+        syncKeyPlaceholder();
+
+        if (cfg.platform_only_mode) {
+          modeTabs.hidden = true;
+          setApiMode('platform');
+        } else {
+          setApiMode(cfg.api_mode === 'platform' ? 'platform' : 'personal');
+        }
+
+        if (licenseActive) {
+          markLicenseActive();
+        } else if (cfg.license_pending) {
+          licenseTitle.textContent = '正在校验许可证…';
+          const poll = setInterval(async () => {
+            try {
+              const latest = await invoke('get_settings');
+              if (latest.license_active) {
+                clearInterval(poll);
+                markLicenseActive();
+              }
+            } catch (_) {}
+          }, 750);
+          setTimeout(() => clearInterval(poll), 12000);
+        }
+
+        const formatHotkey = hotkey => hotkey
+          .replace(/CommandOrControl/gi, 'Ctrl')
+          .replace(/\+/g, ' + ');
+        const updateShortcutCard = (card, trigger, next) => {
+          card.querySelector('.ch-trigger').textContent = formatHotkey(trigger);
+          card.querySelector('.ch-next').textContent = formatHotkey(next);
+        };
+        const algoCard = document.querySelector('.channel:first-child');
+        const qaCard = document.querySelector('.ch-tag.qa')?.closest('.channel');
+        const choiceCard = document.querySelector('.choice-channel');
+        if (algoCard) {
+          updateShortcutCard(
+            algoCard,
+            cfg.algo_hotkey || 'CommandOrControl+Q',
+            cfg.algo_next_chunk_hotkey || 'CommandOrControl+E'
+          );
+        }
+        if (qaCard) {
+          updateShortcutCard(
+            qaCard,
+            cfg.qa_hotkey || 'CommandOrControl+W',
+            cfg.qa_next_chunk_hotkey || 'CommandOrControl+Shift+E'
+          );
+        }
+        if (choiceCard) {
+          choiceCard.querySelector('.ch-trigger').textContent = formatHotkey(
+            cfg.choice_hotkey || 'CommandOrControl+R'
+          );
+        }
+
+        if (cfg.algo_language) {
+          if (PRESET.has(cfg.algo_language)) {
+            langSelect.value = cfg.algo_language;
+          } else {
+            langCustom.click();
+            const el = document.getElementById('lang');
+            if (el) el.value = cfg.algo_language;
+          }
+        }
+        algoMode.value = cfg.algo_segmented ? 'segmented' : 'full';
+        qaMode.value = cfg.qa_segmented ? 'segmented' : 'full';
+        if (cfg.algo_chunk_size) algoChunkSizeInput.value = cfg.algo_chunk_size;
+        if (cfg.qa_chunk_size) qaChunkSizeInput.value = cfg.qa_chunk_size;
+        if (cfg.choice_font_size) choiceFontSizeInput.value = cfg.choice_font_size;
+        if (cfg.choice_color) choiceColorInput.value = cfg.choice_color;
+        if (cfg.choice_opacity != null) choiceOpacityInput.value = cfg.choice_opacity;
+        if (cfg.choice_duration_ms) choiceDurationInput.value = cfg.choice_duration_ms / 1000;
+        if (cfg.choice_offset_x != null) choiceOffsetXInput.value = cfg.choice_offset_x;
+        if (cfg.choice_offset_y != null) choiceOffsetYInput.value = cfg.choice_offset_y;
+        scheduleChoicePreview();
+        syncDeliveryInputs();
+      } catch (e) {
+        syncPresetHighlight();
+        syncKeyPlaceholder();
+      }
+    })();
+
+    if (currentApiMode === 'personal') {
+      keyInput.focus();
+    } else {
+      licenseCode.focus();
+    }
+  </script>
+</body>
+</html>

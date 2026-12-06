@@ -304,7 +304,7 @@
     <div class="mode-tabs" id="modeTabs" role="tablist">
       <button class="mode-tab active" id="modePersonalBtn" type="button" data-mode="personal" role="tab" aria-selected="true">
         自定义模型
-        <span>OpenAI 兼容 / Ollama</span>
+        <span>OpenAI 兼容云端模型</span>
       </button>
       <button class="mode-tab" id="modePlatformBtn" type="button" data-mode="platform" role="tab" aria-selected="false">
         平台激活码
@@ -317,8 +317,9 @@
       <div class="preset-row" id="presetRow">
         <button class="preset-btn" type="button" data-preset="deepseek">DeepSeek</button>
         <button class="preset-btn" type="button" data-preset="openai">OpenAI</button>
+        <button class="preset-btn" type="button" data-preset="qwen">通义千问</button>
         <button class="preset-btn" type="button" data-preset="siliconflow">硅基流动</button>
-        <button class="preset-btn" type="button" data-preset="ollama">Ollama (本地)</button>
+        <button class="preset-btn" type="button" data-preset="kimi">Kimi</button>
       </div>
 
       <label for="baseUrl">Base URL</label>
@@ -331,7 +332,7 @@
         <input id="key" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
         <button class="toggle" id="toggle" type="button">显示</button>
       </div>
-      <div class="field-hint" id="keyHint">支持任意 OpenAI 兼容接口；本地服务（localhost / 127.0.0.1）可留空 API Key。</div>
+      <div class="field-hint" id="keyHint">支持 DeepSeek、OpenAI、通义千问、硅基流动、Kimi 等 OpenAI 兼容云端接口。</div>
 
       <label for="customModel">Model 名称</label>
       <div class="input-wrap" style="margin-bottom: 0;">
@@ -457,13 +458,17 @@
         baseUrl: 'https://api.openai.com/v1',
         model: 'gpt-4o-mini',
       },
+      qwen: {
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        model: 'qwen-plus',
+      },
       siliconflow: {
         baseUrl: 'https://api.siliconflow.cn/v1',
         model: 'deepseek-ai/DeepSeek-V3',
       },
-      ollama: {
-        baseUrl: 'http://localhost:11434/v1',
-        model: 'qwen2.5:7b',
+      kimi: {
+        baseUrl: 'https://api.moonshot.cn/v1',
+        model: 'moonshot-v1-8k',
       },
     };
 
@@ -507,23 +512,6 @@
 
     const PRESET = new Set(Array.from(langSelect.options).map(o => o.value));
 
-    function isLocalBaseUrl(url) {
-      try {
-        const parsed = new URL(url.trim());
-        const host = parsed.hostname.toLowerCase();
-        return (
-          host === 'localhost' ||
-          host === '127.0.0.1' ||
-          host === '::1' ||
-          host === '[::1]' ||
-          host === '0.0.0.0' ||
-          host.endsWith('.localhost')
-        );
-      } catch (_) {
-        return false;
-      }
-    }
-
     function isValidHttpUrl(url) {
       try {
         const parsed = new URL(url.trim());
@@ -543,14 +531,8 @@
     }
 
     function syncKeyPlaceholder() {
-      const local = isLocalBaseUrl(baseUrlInput.value);
-      if (local) {
-        keyInput.placeholder = '本地服务（如 Ollama）可留空';
-        keyHint.textContent = '当前为本地地址，无需填写 API Key（请求会自动附带占位认证）。';
-      } else {
-        keyInput.placeholder = hasPersonalApiKey ? '已配置，留空保持不变' : 'sk-...';
-        keyHint.textContent = '支持任意 OpenAI 兼容接口；本地服务（localhost / 127.0.0.1）可留空 API Key。';
-      }
+      keyInput.placeholder = hasPersonalApiKey ? '已配置，留空保持不变' : 'sk-...';
+      keyHint.textContent = '支持 DeepSeek、OpenAI、通义千问、硅基流动、Kimi 等 OpenAI 兼容云端接口。';
     }
 
     function setApiMode(mode) {
@@ -770,12 +752,12 @@
           return;
         }
         if (!customModel) {
-          status.textContent = '请填写 Model 名称（如 deepseek-chat / gpt-4o-mini / qwen2.5:7b）';
+          status.textContent = '请填写 Model 名称（如 deepseek-chat / gpt-4o-mini / qwen-plus）';
           status.className = 'status error';
           return;
         }
-        if (!isLocalBaseUrl(baseUrl) && !key && !hasPersonalApiKey) {
-          status.textContent = '请输入 API Key（本地服务如 Ollama 可留空）';
+        if (!key && !hasPersonalApiKey) {
+          status.textContent = '请输入 API Key';
           status.className = 'status error';
           return;
         }

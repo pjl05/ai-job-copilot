@@ -167,7 +167,21 @@ class LlmClientRequestTest(unittest.TestCase):
         self.assertEqual(completions.request["model"], "gpt-4o-mini")
         self.assertNotIn("extra_body", completions.request)
 
-    def test_ensure_client_normalizes_url_and_uses_ollama_placeholder(self):
+    def test_ensure_client_rejects_empty_api_key(self):
+        fake_config = SimpleNamespace(
+            api_mode="personal",
+            api_key="   ",
+            license={},
+            llm={"model": "deepseek-flash", "max_tokens": 180},
+            custom_base_url="https://api.deepseek.com/",
+            custom_model="deepseek-chat",
+        )
+        client = LLMClient()
+        with patch.object(llm_client_module, "config", fake_config):
+            with self.assertRaises(ValueError):
+                client._ensure_client()
+
+    def test_ensure_client_normalizes_cloud_url_and_rebuilds_on_model_change(self):
         created_calls = []
 
         def fake_openai(**kwargs):
@@ -176,11 +190,11 @@ class LlmClientRequestTest(unittest.TestCase):
 
         fake_config = SimpleNamespace(
             api_mode="personal",
-            api_key="",
+            api_key="sk-cloud-1",
             license={},
             llm={"model": "deepseek-flash", "max_tokens": 180},
-            custom_base_url="http://localhost:11434/",
-            custom_model="qwen2.5:7b",
+            custom_base_url="https://dashscope.aliyuncs.com/compatible-mode/",
+            custom_model="qwen-plus",
         )
         client = LLMClient()
         with patch.object(llm_client_module, "config", fake_config), patch.object(
@@ -190,13 +204,16 @@ class LlmClientRequestTest(unittest.TestCase):
             first_sig = client._client_signature
 
             # 模型变更后签名应更新并重建客户端
-            fake_config.custom_model = "llama3.1:8b"
+            fake_config.custom_model = "qwen-turbo"
             client._ensure_client()
             second_sig = client._client_signature
 
         self.assertEqual(len(created_calls), 2)
-        self.assertEqual(created_calls[0]["api_key"], "ollama")
-        self.assertEqual(created_calls[0]["base_url"], "http://localhost:11434/v1")
+        self.assertEqual(created_calls[0]["api_key"], "sk-cloud-1")
+        self.assertEqual(
+            created_calls[0]["base_url"],
+            "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        )
         self.assertNotEqual(first_sig, second_sig)
 
     def test_ask_stream_skips_chunks_without_choices(self):
@@ -246,7 +263,13 @@ class LlmClientRequestTest(unittest.TestCase):
 
     def test_test_connection_validates_key_and_calls_completions(self):
         with self.assertRaises(ValueError):
+            LLMClient.test_connection("", "sk-test", "deepseek-chat")
+        with self.assertRaises(ValueError):
             LLMClient.test_connection("https://api.deepseek.com/v1", "", "deepseek-chat")
+        with self.assertRaises(ValueError):
+            LLMClient.test_connection("https://api.moonshot.cn/v1", "   ", "moonshot-v1-8k")
+        with self.assertRaises(ValueError):
+            LLMClient.test_connection("https://api.deepseek.com/v1", "sk-test", "")
 
         completions = FakeCompletions()
         captured = {}
@@ -256,12 +279,12 @@ class LlmClientRequestTest(unittest.TestCase):
             return SimpleNamespace(chat=SimpleNamespace(completions=completions))
 
         with patch.object(llm_client_module, "OpenAI", side_effect=fake_openai):
-            msg = LLMClient.test_connection("http://localhost:11434", "", "qwen2.5:7b")
+            msg = LLMClient.test_connection("https://api.moonshot.cn", "sk-moonshot", "moonshot-v1-8k")
 
         self.assertIn("连接成功", msg)
-        self.assertEqual(captured["api_key"], "ollama")
-        self.assertEqual(captured["base_url"], "http://localhost:11434/v1")
-        self.assertEqual(completions.request["model"], "qwen2.5:7b")
+        self.assertEqual(captured["api_key"], "sk-moonshot")
+        self.assertEqual(captured["base_url"], "https://api.moonshot.cn/v1")
+        self.assertEqual(completions.request["model"], "moonshot-v1-8k")
         self.assertNotIn("extra_body", completions.request)
 
     def test_self_intro_uses_personalized_structure_and_larger_budget(self):

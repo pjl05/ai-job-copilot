@@ -5,7 +5,7 @@
 ## 核心特性
 
 - **双模式 AI 接入**：
-  - **自定义 OpenAI 兼容模型**：自由填写 `Base URL`、`API Key` 与 `Model` 名称，开箱支持 **DeepSeek / OpenAI / 通义千问 / 硅基流动 / 本地 Ollama** 等任意 OpenAI 兼容接口（本地 `localhost` / `127.0.0.1` 服务支持免填 API Key），**无需激活码即可启动和使用**。
+  - **自定义 OpenAI 兼容模型**：自由填写 `Base URL`、`API Key` 与 `Model` 名称，开箱支持 **DeepSeek / OpenAI / 通义千问 / 硅基流动 / Kimi** 等市场常见云端大模型及任意 OpenAI 兼容接口，**无需激活码即可启动和使用**。
   - **官方激活码（免配置即用）**：输入 `ALGO-...` 激活码后自动开通平台代理访问权限，无需申请第三方 API Key。
 - **三条独立快捷键通道**：
 
@@ -22,10 +22,10 @@
 ### 1. 模式一：自定义 OpenAI 兼容模型（推荐开源用户）
 
 1. 启动程序后，在配置窗口顶部选择 **「自定义模型」**；
-2. 点击常用预设快捷填充（`DeepSeek` / `OpenAI` / `硅基流动` / `Ollama (本地)`）或手动输入：
-   - **Base URL**：例如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1`、`https://dashscope.aliyuncs.com/compatible-mode/v1`、`https://api.siliconflow.cn/v1` 或 `http://localhost:11434/v1`（自动兼容省略 `/v1` 或带尾部 `/` 的写法）；
-   - **API Key**：填入服务商密钥；使用本地 Ollama 等本机服务时可留空；
-   - **Model 名称**：如 `deepseek-chat`、`gpt-4o-mini`、`qwen-plus`、`deepseek-ai/DeepSeek-V3`、`qwen2.5:7b` 等；
+2. 点击常用预设快捷填充（`DeepSeek` / `OpenAI` / `通义千问` / `硅基流动` / `Kimi`）或手动输入：
+   - **Base URL**：例如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1`、`https://dashscope.aliyuncs.com/compatible-mode/v1`、`https://api.siliconflow.cn/v1` 或 `https://api.moonshot.cn/v1`（自动兼容省略 `/v1` 或带尾部 `/` 的写法）；
+   - **API Key**：填入对应云端服务商的 API Key（必填）；
+   - **Model 名称**：如 `deepseek-chat`、`gpt-4o-mini`、`qwen-plus`、`deepseek-ai/DeepSeek-V3`、`moonshot-v1-8k` 等；
 3. 选择算法题默认编程语言（默认 `Java`，支持 `Python` / `C++` / `Go` / `Rust` / `TypeScript` 等预设及自定义输入）；
 4. 点击 **「保存并启动」**，窗口隐藏到系统托盘，即可使用快捷键。
 
@@ -37,35 +37,36 @@
 
 ## 打包与二次开发
 
-### 环境依赖
+### 环境依赖与平台说明
 
-- [Rust](https://www.rust-lang.org/tools/install)（stable 工具链）
-- [Node.js](https://nodejs.org/)（18+）与 [pnpm](https://pnpm.io/)
-- Windows 下打包安装包需安装 Microsoft Edge WebView2 与 Visual Studio C++ 构建工具（参考 [Tauri 2 环境准备](https://v2.tauri.app/start/prerequisites/)）
+- **目标平台**：主要面向 **Windows 桌面端**，基于 **Tauri 2** 构建（`src-tauri/tauri.conf.json` 中 `bundle.icon` 配置为 `icons/icon.ico`，`targets` 为 `"all"`；如需在其他桌面平台打包，请按 Tauri 2 文档补充对应图标与平台依赖）。
+- [Rust](https://www.rust-lang.org/tools/install)（stable 工具链，Edition 2021）
+- [Node.js](https://nodejs.org/)（18+）与 [pnpm](https://pnpm.io/)（`package.json` 声明 `pnpm@11.19.0`，前端构建工具依赖 `@tauri-apps/cli ^2.0.0`）
+- Windows 下开发与打包需安装 Microsoft Edge WebView2 与 Visual Studio C++ 构建工具（MSVC，参考 [Tauri 2 环境准备](https://v2.tauri.app/start/prerequisites/)）
 
 ### 本地开发
 
 ```bash
-cd algo-assistant
-pnpm install          # 安装 Tauri CLI
-pnpm dev              # 启动 Tauri 开发模式（等价于在 src-tauri 下执行 cargo run）
+cd algo-hotkey-assistant
+pnpm install          # 安装 @tauri-apps/cli 依赖
+pnpm dev              # 执行 tauri dev，启动 Tauri 2 开发模式
 ```
 
-> 修改根目录的 `setup.html` 或 `choice.html` 后，`src-tauri/build.rs` 会在下次 `cargo run` / `cargo build` 时自动同步到 `dist/` 目录；提交仓库前也请保持根目录与 `dist/` 下对应 HTML 一致。
+> 修改根目录的 `setup.html` 或 `choice.html` 后，`src-tauri/build.rs` 会在下次构建时自动同步到 `dist/` 目录；提交仓库前也请保持根目录与 `dist/` 下对应 HTML 一致。
 
 ### 打包发行版
 
 ```bash
-cd algo-assistant
-pnpm build            # 等价于 pnpm tauri build
+cd algo-hotkey-assistant
+pnpm build            # 执行 tauri build，构建发行安装包
 ```
 
-打包产物位于 `src-tauri/target/release/bundle/`。如需接入自建许可证服务，可在编译时通过 `LICENSE_SERVER_URL` 环境变量注入地址（详见 [LICENSE_SETUP.md](LICENSE_SETUP.md)）。
+打包产物位于 `src-tauri/target/release/bundle/`（Windows 下默认生成 `nsis/`、`msi/` 安装包）。如需接入自建许可证服务，可在编译时通过 `LICENSE_SERVER_URL` 环境变量注入地址（详见 [LICENSE_SETUP.md](LICENSE_SETUP.md)）。
 
 ## 项目结构
 
 ```text
-algo-assistant/
+algo-hotkey-assistant/
 ├── src-tauri/
 │   ├── src/
 │   │   ├── main.rs          # 程序入口
@@ -74,13 +75,17 @@ algo-assistant/
 │   │   ├── deepseek.rs      # OpenAI 兼容客户端与三类场景 Prompt
 │   │   └── license.rs       # 平台激活码兑换与在线校验客户端
 │   ├── build.rs             # 构建前同步 HTML 到 dist/ 并注入 LICENSE_SERVER_URL
-│   ├── Cargo.toml
-│   ├── tauri.conf.json
+│   ├── Cargo.toml           # Rust 包名 algo-assistant，Tauri 2 依赖配置
+│   ├── tauri.conf.json      # 产品名 AlgoAssistant、frontendDist 与打包配置
 │   └── capabilities/
 ├── dist/                    # Tauri frontendDist 目录（含同步后的 HTML）
+├── scripts/                 # 图标生成、校验与 HTML 同步辅助脚本
 ├── setup.html               # 配置窗口前端页面
 ├── choice.html              # 选择题答案浮层页面
+├── package.json             # pnpm 脚本（dev / build / tauri）与 CLI 依赖
+├── pnpm-lock.yaml
 ├── LICENSE                  # MIT License
+├── LICENSE_SETUP.md         # 许可证与平台模式接入说明
 └── USER_GUIDE.md            # 详细用户使用手册
 ```
 

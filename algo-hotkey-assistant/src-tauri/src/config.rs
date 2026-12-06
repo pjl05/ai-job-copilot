@@ -327,18 +327,6 @@ pub fn is_valid_http_url(value: &str) -> bool {
     extract_url_host(value).is_some()
 }
 
-/// 判断是否为本机回环地址（如 Ollama 等本地模型服务，允许免填 API Key）。
-pub fn is_local_base_url(base_url: &str) -> bool {
-    let Some(host) = extract_url_host(base_url) else {
-        return false;
-    };
-    host == "localhost"
-        || host == "127.0.0.1"
-        || host == "::1"
-        || host == "0.0.0.0"
-        || host.ends_with(".localhost")
-}
-
 /// 当前模式所需的 AI 配置是否完整
 pub fn has_api_key(cfg: &AppConfig) -> bool {
     if cfg.api_mode == "platform" {
@@ -347,7 +335,7 @@ pub fn has_api_key(cfg: &AppConfig) -> bool {
         !cfg.base_url.trim().is_empty()
             && is_valid_http_url(&cfg.base_url)
             && !cfg.custom_model.trim().is_empty()
-            && (!cfg.deepseek_api_key.trim().is_empty() || is_local_base_url(&cfg.base_url))
+            && !cfg.deepseek_api_key.trim().is_empty()
     }
 }
 
@@ -361,7 +349,7 @@ pub fn ensure_license_device_id(cfg: &mut AppConfig) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_api_key, is_local_base_url, is_valid_http_url, migrate_legacy_models, AppConfig};
+    use super::{has_api_key, is_valid_http_url, migrate_legacy_models, AppConfig};
 
     #[test]
     fn old_config_receives_delivery_defaults() {
@@ -397,7 +385,7 @@ mod tests {
     }
 
     #[test]
-    fn supports_custom_api_key_alias_and_local_ollama_without_key() {
+    fn supports_custom_api_key_alias_and_requires_cloud_config_fields() {
         let json = r#"{
             "custom_api_key": "sk-alias",
             "base_url": "https://api.openai.com/v1",
@@ -408,17 +396,25 @@ mod tests {
         assert_eq!(config.deepseek_api_key, "sk-alias");
         assert!(has_api_key(&config));
 
+        config.base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1".to_string();
+        config.custom_model = "qwen-plus".to_string();
+        assert!(is_valid_http_url(&config.base_url));
+        assert!(has_api_key(&config));
+
+        config.base_url = "https://api.moonshot.cn/v1".to_string();
+        config.custom_model = "moonshot-v1-8k".to_string();
+        assert!(has_api_key(&config));
+
         config.deepseek_api_key.clear();
         assert!(!has_api_key(&config));
 
-        config.base_url = "http://localhost:11434/v1".to_string();
-        assert!(is_local_base_url(&config.base_url));
-        assert!(has_api_key(&config));
-
-        config.base_url = "https://localhost.example.com/v1".to_string();
-        assert!(!is_local_base_url(&config.base_url));
+        config.deepseek_api_key = "sk-cloud".to_string();
+        config.custom_model.clear();
         assert!(!has_api_key(&config));
-        assert!(is_valid_http_url(&config.base_url));
-        assert!(!is_valid_http_url("ftp://example.com"));
+
+        config.custom_model = "deepseek-chat".to_string();
+        config.base_url = "ftp://example.com".to_string();
+        assert!(!is_valid_http_url(&config.base_url));
+        assert!(!has_api_key(&config));
     }
 }

@@ -18,7 +18,7 @@ logger = get_logger(__name__)
 
 class LLMTestRequest(BaseModel):
     base_url: str = Field(..., min_length=1, max_length=500)
-    api_key: str = Field(default="", max_length=500)
+    api_key: str = Field(..., min_length=1, max_length=500)
     model: str = Field(..., min_length=1, max_length=200)
 
 
@@ -82,7 +82,7 @@ async def test_custom_llm_connection(
         latency_ms = int((time.perf_counter() - start) * 1000)
         # 脱敏异常信息，确保不会回显任何可能的密钥片段
         raw_msg = str(exc)
-        if config.api_key and config.api_key != "ollama":
+        if config.api_key:
             raw_msg = raw_msg.replace(config.api_key, "***")
         logger.warning(
             "custom_llm_test_failed",

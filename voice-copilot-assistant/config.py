@@ -74,24 +74,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
 }
 
 
-def is_local_llm_url(url: str) -> bool:
-    """判断 URL 是否指向本机服务地址（如 Ollama / LM Studio / vLLM）。"""
-    raw = str(url or '').strip()
-    if not raw:
-        return False
-    candidate = raw if '://' in raw else f'http://{raw}'
-    host = (urlparse(candidate).hostname or '').lower()
-    return host in {'localhost', '127.0.0.1', '::1', '0.0.0.0'} or host.endswith('.local')
-
-
 def normalize_openai_base_url(url: str) -> str:
     """规范化 OpenAI 兼容接口地址，自动补齐 /v1 并去除尾部斜杠。"""
     cleaned = str(url or '').strip().rstrip('/')
     if not cleaned:
         return DEFAULT_CONFIG['custom_llm']['base_url']
     if '://' not in cleaned:
-        scheme = 'http' if is_local_llm_url(cleaned) else 'https'
-        cleaned = f'{scheme}://{cleaned}'
+        cleaned = f'https://{cleaned}'
     parsed = urlparse(cleaned)
     path = parsed.path.rstrip('/')
     if not path:
@@ -257,8 +246,6 @@ class Config:
             return bool(str(self.license.get('api_access_token', '')).strip())
         if not self.custom_base_url or not self.custom_model:
             return False
-        if is_local_llm_url(self.custom_base_url):
-            return True
         return bool(self.api_key.strip())
 
     @property

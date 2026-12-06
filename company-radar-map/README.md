@@ -9,50 +9,74 @@
 1. **服务端环境变量直连（开源自部署零激活码）**
    - 在服务端 `.env.local` / 环境变量中配置 `OPENAI_API_KEY`（可选配合 `OPENAI_BASE_URL` 与 `OPENAI_MODEL`）。
    - 用户打开网页即可直接进入地图并使用全部 AI 分析功能，无需激活码，真实 API Key 仅保存在服务端。
-2. **浏览器端自定义模型（BYOK / 本地 Ollama）**
-   - 无需在服务端配置任何 AI 密钥。用户在引导页或地图左下角 **「AI 设置」** 中自行填写兼容 OpenAI 协议的 `Base URL`、`API Key`（本地 Ollama 可留空）与 `Model`。
-   - 支持 DeepSeek、OpenAI、各类 OpenAI 兼容中转或本地 Ollama（如 `http://localhost:11434/v1`），配置仅保存在当前浏览器 `localStorage`，请求时通过服务端代理安全转发。
+2. **浏览器端自定义模型（BYOK 云端模型）**
+   - 无需在服务端配置任何 AI 密钥。用户在引导页或地图左下角 **「AI 设置」** 中自行填写兼容 OpenAI 协议云端服务的 `Base URL`、`API Key` 与 `Model`（三项均必填）。
+   - 内置 **DeepSeek**、**OpenAI**、**通义千问 Qwen**、**硅基流动 SiliconFlow** 快捷预设，也支持各类 OpenAI 兼容云端接口或中转；配置仅保存在当前浏览器 `localStorage`，请求时通过服务端代理安全转发。
 3. **统一许可证平台付费模式（可选）**
    - 在服务端配置 `LICENSE_SERVER_URL`，由统一许可证后台托管平台模型（`deepseek-flash`）。
    - 用户通过输入管理员提供的 `CMAP-...` 激活码绑定设备，在额度内使用地图与 AI 分析服务。
 
+## 环境要求
+
+- **Node.js**：`>= 22.13.0`（见 `package.json` 中的 `engines.node`）
+- **高德开放平台账号**：需创建 **Web 端（JS API）** 应用以获取 Key 与安全密钥
+
 ## 本地运行
 
-1. 复制 `.env.example` 为 `.env.local`。
-2. 在高德开放平台创建 **Web 端（JS API）Key**，填写 `AMAP_JS_KEY` 和对应的 `AMAP_SECURITY_CODE`。
-3. 按需选择 AI 模式配置：
+1. 复制 `.env.example` 为 `.env.local`：
+
+```bash
+cp .env.example .env.local
+```
+
+2. 编辑 `.env.local`，填写高德地图配置（**两者均必填**，否则 `/api/config` 返回 `configured: false`，地图无法加载）：
+   - 在高德开放平台控制台创建 **Web 端（JS API）** Key，填入 `AMAP_JS_KEY` 和对应的 `AMAP_SECURITY_CODE`。
+3. 按需在 `.env.local` 中选择 AI 模式配置：
    - **自部署直连**：填写 `OPENAI_API_KEY`、`OPENAI_BASE_URL`（默认 `https://api.deepseek.com/v1`）和 `OPENAI_MODEL`（默认 `deepseek-chat`）；
-   - **纯前端 BYOK**：不填写 `OPENAI_API_KEY` 与 `LICENSE_SERVER_URL`，启动后直接在页面填写自己的模型配置；
+   - **纯前端 BYOK**：不填写 `OPENAI_API_KEY` 与 `LICENSE_SERVER_URL`，启动后直接在页面填写自己的云端模型 `Base URL`、`API Key` 与 `Model`；
    - **许可证平台模式**：填写 `LICENSE_SERVER_URL`。
-4. 安装依赖并启动：
+4. 安装依赖并启动开发服务器：
 
 ```bash
 npm ci
 npm run dev
 ```
 
-定位在移动端通常要求 HTTPS；本机 `localhost` 可用于开发测试。
+开发模式通过 `vinext dev` 启动（监听 `0.0.0.0:5173`），启动后在浏览器访问 `http://localhost:5173` 即可体验地图与 AI 分析。  
+定位在移动端通常要求 HTTPS；本机 `localhost` 可直接用于开发测试。
 
 ## 环境变量
 
 | 变量 | 用途 | 默认值 | 是否下发浏览器 |
 | --- | --- | --- | --- |
-| `AMAP_JS_KEY` | 加载高德 JS API 2.0 | - | 是 |
-| `AMAP_SECURITY_CODE` | 高德 JS API 安全密钥 | - | 是 |
+| `AMAP_JS_KEY` | 加载高德 JS API 2.0（必填） | - | 是 |
+| `AMAP_SECURITY_CODE` | 高德 JS API 安全密钥（必填） | - | 是 |
 | `OPENAI_API_KEY` | 服务端直连 OpenAI 兼容接口密钥（亦兼容 `CUSTOM_LLM_API_KEY`） | 空 | **否**（仅服务端） |
-| `OPENAI_BASE_URL` | 服务端直连接口 Base URL | `https://api.deepseek.com/v1` | **否**（仅服务端） |
-| `OPENAI_MODEL` | 服务端直连默认模型名称 | `deepseek-chat` | **否**（仅服务端） |
+| `OPENAI_BASE_URL` | 服务端直连接口 Base URL（亦兼容 `CUSTOM_LLM_BASE_URL`） | `https://api.deepseek.com/v1` | **否**（仅服务端） |
+| `OPENAI_MODEL` | 服务端直连默认模型名称（亦兼容 `CUSTOM_LLM_MODEL`） | `deepseek-chat` | **否**（仅服务端） |
 | `LICENSE_SERVER_URL` | 可选：统一许可证后台 HTTPS 地址 | 空 | **否**（仅服务端） |
 
-> `/api/config` 仅向浏览器返回高德地图配置及布尔标识 `hasServerLlm`、`hasLicenseServer`，绝不会泄露服务端 API Key 或上游接口地址。
+> `/api/config` 仅向浏览器返回高德地图配置（`key`、`securityCode`、`configured`）及布尔标识 `hasServerLlm`、`hasLicenseServer`，绝不会泄露服务端 API Key 或上游接口地址。
 
-## 构建
+## 构建与生产启动
 
 ```bash
+npm ci
 npm run build
 ```
 
-生产构建使用 Vinext + Nitro 的 Node standalone 输出，入口文件为 `.output/server/index.mjs`，不依赖 Wrangler、workerd 或服务器的 GLIBC 新版本。
+生产构建使用 Vinext + Nitro（`node_server` 预设），入口文件为 `.output/server/index.mjs`，不依赖 Wrangler、workerd 或服务器的 GLIBC 新版本。
+
+本地验证生产产物时，可执行：
+
+```bash
+# Node 默认不会自动读取 .env.local，可通过 --env-file 加载环境变量
+node --env-file=.env.local .output/server/index.mjs
+# 或注入环境变量后使用：
+# PORT=3000 npm run start
+```
+
+> `npm run start` 默认执行 `node .output/server/index.mjs`，默认监听 `3000` 端口（可通过 `HOST` 与 `PORT` 环境变量覆盖）。请确保运行进程能够读取到 `AMAP_JS_KEY`、`AMAP_SECURITY_CODE` 等环境变量。
 
 ## Node 项目部署（宝塔 / 自建服务器）
 

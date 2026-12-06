@@ -2,14 +2,13 @@
 /**
  * LlmSettingsModal — AI 模型设置弹窗
  *
- * 支持在「平台默认模型（使用账户额度）」与「自定义 AI 模型（自带 API Key / 本地模型）」之间切换。
+ * 支持在「平台默认模型（使用账户额度）」与「自定义 AI 模型（自带 API Key）」之间切换。
  * 用户填写的 API Key 仅保存在当前浏览器的 localStorage 中，不上传入库。
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import axios from 'axios'
 import {
   LLM_PRESETS,
-  isLocalLlmUrl,
   isValidHttpUrl,
   useLlmConfigStore,
   type LLMPreset,
@@ -34,8 +33,6 @@ const testing = ref(false)
 const testResult = ref<{ ok: boolean; text: string } | null>(null)
 const formError = ref('')
 
-const isLocal = computed(() => isLocalLlmUrl(form.baseUrl))
-
 function selectMode(useCustom: boolean) {
   form.enabled = useCustom
   formError.value = ''
@@ -46,9 +43,6 @@ function applyPreset(preset: LLMPreset) {
   form.enabled = true
   form.baseUrl = preset.baseUrl
   form.model = preset.model
-  if (!preset.needsKey && !form.apiKey) {
-    form.apiKey = ''
-  }
   formError.value = ''
   testResult.value = null
 }
@@ -57,11 +51,11 @@ function validateCustomForm(): string | null {
   if (!isValidHttpUrl(form.baseUrl)) {
     return '请输入合法的 http:// 或 https:// Base URL'
   }
+  if (!form.apiKey.trim()) {
+    return '请填写 API Key'
+  }
   if (!form.model.trim()) {
     return '请填写模型名称（Model）'
-  }
-  if (!form.apiKey.trim() && !isLocal.value) {
-    return '远程模型服务必须填写 API Key（本地 Ollama/vLLM 可留空）'
   }
   return null
 }
@@ -183,7 +177,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
                 @click="selectMode(true)"
               >
                 <div class="llm-mode-title">自定义 AI 模型</div>
-                <div class="llm-mode-desc">自带 API Key 或本地 Ollama（不消耗平台配额）</div>
+                <div class="llm-mode-desc">自带 API Key（不消耗平台配额）</div>
               </button>
             </div>
 
@@ -211,21 +205,18 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
                   v-model="form.baseUrl"
                   type="url"
                   class="input-paper"
-                  placeholder="例如 https://api.deepseek.com/v1 或 http://localhost:11434/v1"
+                  placeholder="例如 https://api.deepseek.com/v1"
                 />
               </div>
 
               <div class="form-group">
-                <label class="form-label">
-                  API Key
-                  <span v-if="isLocal" class="llm-label-hint">（本地地址可留空，将自动使用 ollama 占位）</span>
-                </label>
+                <label class="form-label">API Key</label>
                 <div class="llm-key-wrap">
                   <input
                     v-model="form.apiKey"
                     :type="showApiKey ? 'text' : 'password'"
                     class="input-paper llm-key-input"
-                    :placeholder="isLocal ? '本地模型可留空' : 'sk-...'"
+                    placeholder="sk-..."
                     autocomplete="off"
                   />
                   <button
@@ -244,7 +235,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
                   v-model="form.model"
                   type="text"
                   class="input-paper"
-                  placeholder="例如 deepseek-chat / gpt-4o-mini / qwen-plus / qwen2.5:7b"
+                  placeholder="例如 deepseek-chat / gpt-4o-mini / qwen-plus"
                 />
               </div>
 
@@ -467,12 +458,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   font-size: 12.5px;
   font-weight: 600;
   color: rgba(42, 40, 37, 0.85);
-}
-
-.llm-label-hint {
-  font-weight: 400;
-  font-size: 11.5px;
-  color: rgba(42, 40, 37, 0.55);
 }
 
 .llm-key-wrap {

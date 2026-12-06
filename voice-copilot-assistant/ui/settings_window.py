@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QColorDialog, QScrollArea, QWidget, QFrame, QApplication,
 )
 
-from config import config, is_local_llm_url
+from config import config
 
 PREVIEW_TEXT = (
     '我会先明确业务目标和当前瓶颈，再结合数据选择合适的解决方案。'
@@ -33,11 +33,20 @@ CUSTOM_MODEL_PRESETS = [
     ('DeepSeek (deepseek-chat)', 'https://api.deepseek.com/v1', 'deepseek-chat'),
     ('OpenAI (gpt-4o-mini)', 'https://api.openai.com/v1', 'gpt-4o-mini'),
     (
+        '通义千问 Qwen (qwen-plus)',
+        'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        'qwen-plus',
+    ),
+    (
+        'Kimi / Moonshot (moonshot-v1-8k)',
+        'https://api.moonshot.cn/v1',
+        'moonshot-v1-8k',
+    ),
+    (
         '硅基流动 SiliconFlow (Qwen2.5-7B)',
         'https://api.siliconflow.cn/v1',
         'Qwen/Qwen2.5-7B-Instruct',
     ),
-    ('本地 Ollama (qwen2.5:7b)', 'http://localhost:11434/v1', 'qwen2.5:7b'),
 ]
 
 
@@ -287,7 +296,7 @@ class SettingsWindow(QDialog):
         custom_form.addRow('Base URL：', self.base_url_edit)
 
         self.api_key_edit = QLineEdit(self.custom_panel)
-        self.api_key_edit.setPlaceholderText('请输入 API Key（本地模型可留空）')
+        self.api_key_edit.setPlaceholderText('请输入 API Key（sk-...）')
         self.api_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
         self.show_key_cb = QCheckBox('显示', self.custom_panel)
         self.show_key_cb.toggled.connect(self._toggle_key_visible)
@@ -315,8 +324,8 @@ class SettingsWindow(QDialog):
         custom_form.addRow('连接验证：', test_row_widget)
 
         custom_hint = QLabel(
-            '支持 DeepSeek / OpenAI / 硅基流动 / 本地 Ollama 等兼容 /v1/chat/completions '
-            '的接口；填写 localhost / 127.0.0.1 等本地地址时无需填写 API Key。'
+            '支持 DeepSeek / OpenAI / 通义千问 Qwen / Kimi / 硅基流动等兼容 '
+            '/v1/chat/completions 的云端服务；Base URL、API Key 与 Model 均必填。'
         )
         custom_hint.setStyleSheet('color: #888; font-size: 12px;')
         custom_hint.setWordWrap(True)
@@ -353,7 +362,6 @@ class SettingsWindow(QDialog):
 
         self.api_mode_combo.currentIndexChanged.connect(self._sync_api_mode)
         self.preset_combo.currentIndexChanged.connect(self._apply_preset)
-        self.base_url_edit.textChanged.connect(self._sync_key_placeholder)
         self.test_conn_btn.clicked.connect(self._test_custom_connection)
         self.platform_activate_btn.clicked.connect(self._activate_platform_api)
         self.platform_quota_btn.clicked.connect(self._refresh_platform_quota)
@@ -480,7 +488,6 @@ class SettingsWindow(QDialog):
         self.model_edit.setText(config.custom_model)
         self.preset_combo.setCurrentIndex(0)
         self.custom_status_label.setText('')
-        self._sync_key_placeholder()
 
         has_platform_token = bool(str(config.license.get('api_access_token', '')).strip())
         self.platform_quota_btn.setEnabled(has_platform_token)
@@ -592,12 +599,6 @@ class SettingsWindow(QDialog):
         self.custom_panel.setEnabled(not platform)
         self.platform_panel.setEnabled(platform)
 
-    def _sync_key_placeholder(self, _text: str = ''):
-        if is_local_llm_url(self.base_url_edit.text()):
-            self.api_key_edit.setPlaceholderText('本地地址通常无需填写 API Key（可留空）')
-        else:
-            self.api_key_edit.setPlaceholderText('请输入 API Key（sk-...）')
-
     def _apply_preset(self, index: int):
         if self._building or index <= 0 or index >= len(CUSTOM_MODEL_PRESETS):
             return
@@ -605,7 +606,7 @@ class SettingsWindow(QDialog):
         self.base_url_edit.setText(preset_url)
         self.model_edit.setText(preset_model)
         self.custom_status_label.setStyleSheet('color: #666; font-size: 12px;')
-        self.custom_status_label.setText('已填充预设，请按需填写 API Key 后点击“测试连接”。')
+        self.custom_status_label.setText('已填充预设，请填写 API Key 后点击“测试连接”。')
         self.preset_combo.blockSignals(True)
         self.preset_combo.setCurrentIndex(0)
         self.preset_combo.blockSignals(False)
@@ -707,10 +708,8 @@ class SettingsWindow(QDialog):
             from PyQt6.QtWidgets import QMessageBox
             if config.api_mode == 'platform':
                 msg = '请先输入激活码完成平台 API 激活，或切换为自定义 AI 模型。'
-            elif not config.custom_base_url or not config.custom_model:
-                msg = '请填写完整的 Base URL 和 Model 名称。'
             else:
-                msg = '非本地地址需要填写 API Key；如使用本地 Ollama 等服务，请填写 localhost 或 127.0.0.1 地址。'
+                msg = '请填写完整的 Base URL、API Key 和 Model 名称。'
             QMessageBox.warning(self, '提示', msg)
             return
         self._closed = True

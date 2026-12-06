@@ -25,8 +25,7 @@ AlgoAssistant 是一款运行在桌面系统托盘中的刷题与技术问答效
 使用前请确认具备以下任一 AI 接入条件：
 
 - **方式一：自定义 OpenAI 兼容模型（开源推荐，免激活码）**
-  - 任意支持 OpenAI Chat Completions 协议的模型服务（如 DeepSeek、OpenAI、通义千问 DashScope、硅基流动、OneAPI 等）及对应的 `Base URL`、`API Key` 与 `Model` 名称；
-  - 或在本地运行 **Ollama** / LM Studio 等本机推理服务（`http://localhost:11434/v1`），本地服务无需填写 API Key，也无需联网访问外部模型。
+  - 任意支持 OpenAI Chat Completions 协议的云端大模型服务（如 DeepSeek、OpenAI、通义千问 DashScope、硅基流动、Kimi Moonshot 等）及对应的 `Base URL`、`API Key` 与 `Model` 名称。
 - **方式二：官方激活码（免配置即用）**
   - 管理员或平台提供的 `ALGO-` 开头激活码及正常联网环境，激活后无需个人 API Key。
 
@@ -54,18 +53,18 @@ AlgoAssistant 没有常驻主窗口。保存配置后，配置窗口会隐藏到
 
 配置窗口顶部提供两个模式标签页，可随时切换：
 
-#### 方案 A：自定义模型（OpenAI 兼容 / Ollama）
+#### 方案 A：自定义模型（OpenAI 兼容云端模型）
 
 1. 保持选中 **「自定义模型」** 标签页；
 2. 可直接点击常用预设快速填充：
    - **DeepSeek**：`https://api.deepseek.com/v1`，模型 `deepseek-chat`
    - **OpenAI**：`https://api.openai.com/v1`，模型 `gpt-4o-mini`
+   - **通义千问**：`https://dashscope.aliyuncs.com/compatible-mode/v1`，模型 `qwen-plus`
    - **硅基流动**：`https://api.siliconflow.cn/v1`，模型 `deepseek-ai/DeepSeek-V3`
-   - **Ollama (本地)**：`http://localhost:11434/v1`，模型 `qwen2.5:7b`
-   - 如使用通义千问等其他兼容服务，可手动填写 `https://dashscope.aliyuncs.com/compatible-mode/v1` 及对应模型名（如 `qwen-plus`）；
+   - **Kimi**：`https://api.moonshot.cn/v1`，模型 `moonshot-v1-8k`
 3. 检查或填写以下三项：
    - **Base URL**：支持 `https://api.openai.com`、`https://api.openai.com/v1` 或带尾部 `/` 的写法，程序会自动规范化拼接；
-   - **API Key**：填入对应平台密钥（点击右侧“显示/隐藏”可核对输入；若已保存过 Key，留空表示保持不变；本地 `localhost` / `127.0.0.1` 服务可留空）；
+   - **API Key**：填入对应云端服务商密钥（点击右侧“显示/隐藏”可核对输入；若已保存过 Key，留空表示保持不变；首次配置需必填）；
    - **Model 名称**：填写目标模型 ID；
 4. 自定义模式无需输入激活码，配置完成后即可直接保存并启动。
 
@@ -159,7 +158,7 @@ AlgoAssistant 没有常驻主窗口。保存配置后，配置窗口会隐藏到
 
 1. 检查托盘中是否有 AlgoAssistant 图标；
 2. 打开配置窗口确认当前模式已完成配置：
-   - 自定义模式需填写合法 `Base URL`、`Model` 名称，且非本机地址需填写 `API Key`；
+   - 自定义模式需填写合法 `Base URL`、`API Key` 与 `Model` 名称；
    - 平台模式需等待激活校验完成；
 3. 确认剪贴板中有非空文本；
 4. 确认快捷键未被其他软件占用，且同一时间只有一个请求在处理中。
@@ -167,8 +166,8 @@ AlgoAssistant 没有常驻主窗口。保存配置后，配置窗口会隐藏到
 ### 8.2 自定义模型返回 400 / 401 / 连接失败
 
 - **401 错误**：检查 `API Key` 是否有效、是否有多余空格；
-- **400 错误**：确认 `Model` 名称与目标服务商文档一致，且 `Base URL` 指向正确的 OpenAI 兼容路径（如通义千问为 `https://dashscope.aliyuncs.com/compatible-mode/v1`）；
-- **无法连接本地 Ollama**：确认 Ollama 服务已启动并监听 `11434` 端口，且已拉取配置的模型（如 `ollama pull qwen2.5:7b`）。
+- **400 错误**：确认 `Model` 名称与目标服务商文档一致，且 `Base URL` 指向正确的 OpenAI 兼容路径（如通义千问为 `https://dashscope.aliyuncs.com/compatible-mode/v1`，Kimi 为 `https://api.moonshot.cn/v1`）；
+- **连接超时或失败**：检查本机网络与防火墙设置，并确认 `Base URL` 可正常访问。
 
 ### 8.3 选择题浮层不可见
 
@@ -178,7 +177,7 @@ AlgoAssistant 没有常驻主窗口。保存配置后，配置窗口会隐藏到
 
 ## 9. 安全与隐私
 
-- 自定义模式下，题目文本直接发送至您配置的 `Base URL` 接口（使用本地 Ollama 时数据不出本机）；
+- 自定义模式下，题目文本直接发送至您配置的云端 `Base URL` 接口；
 - 平台模式下，题目文本会通过许可证服务转发给平台 AI 服务；
 - 请勿向任何在线模型提交密码、证件号、未公开商业代码或敏感业务数据；
 - 请勿公开分享或提交包含 `deepseek_api_key`、`license_token`、`platform_api_token` 的 `config.json` 文件。

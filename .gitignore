@@ -23,9 +23,6 @@ __pycache__/
 .venv/
 venv/
 node_modules/
-dist/
-!algo-hotkey-assistant/dist/setup.html
-!algo-hotkey-assistant/dist/choice.html
 .output/
 .next/
 target/

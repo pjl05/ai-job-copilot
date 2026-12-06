@@ -31,7 +31,7 @@ class LicenseDialog(QDialog):
         description = QLabel(
             '请选择一种 AI 服务方式开始使用：\n'
             '1. 输入激活码（平台免配置模式），无需自行申请 API Key；\n'
-            '2. 使用自定义 AI 模型（OpenAI 兼容接口，如 DeepSeek / OpenAI / 硅基流动 / 本地 Ollama）。'
+            '2. 使用自定义 AI 模型（OpenAI 兼容接口，如 DeepSeek / OpenAI / 通义千问 / Kimi / 硅基流动）。'
         )
         description.setWordWrap(True)
         description.setStyleSheet('color: #555; margin-bottom: 8px;')

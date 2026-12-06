@@ -147,8 +147,7 @@ pub async fn solve(
 ) -> Result<String, String> {
     let trimmed_key = api_key.trim();
     let is_platform_proxy = proxy_identity.is_some();
-    let is_local = !is_platform_proxy && crate::config::is_local_base_url(base_url);
-    if trimmed_key.is_empty() && !is_local {
+    if trimmed_key.is_empty() {
         return Err("未配置 API Key，请先在设置中填写".to_string());
     }
     if question.trim().is_empty() {
@@ -183,16 +182,10 @@ pub async fn solve(
         stream: false,
     };
 
-    let auth_token = if trimmed_key.is_empty() {
-        "ollama"
-    } else {
-        trimmed_key
-    };
-
     for attempt in 0..3 {
         let mut request_builder = client
             .post(&url)
-            .header("Authorization", format!("Bearer {}", auth_token))
+            .header("Authorization", format!("Bearer {}", trimmed_key))
             .header("Content-Type", "application/json");
         if let Some((product, device_id)) = proxy_identity {
             request_builder = request_builder
@@ -384,8 +377,20 @@ mod tests {
             "https://api.openai.com/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("http://localhost:11434", false),
-            "http://localhost:11434/v1/chat/completions"
+            build_chat_completions_url("https://api.deepseek.com", false),
+            "https://api.deepseek.com/v1/chat/completions"
+        );
+        assert_eq!(
+            build_chat_completions_url("https://dashscope.aliyuncs.com/compatible-mode/v1", false),
+            "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+        );
+        assert_eq!(
+            build_chat_completions_url("https://api.siliconflow.cn/v1/", false),
+            "https://api.siliconflow.cn/v1/chat/completions"
+        );
+        assert_eq!(
+            build_chat_completions_url("https://api.moonshot.cn/v1", false),
+            "https://api.moonshot.cn/v1/chat/completions"
         );
         assert_eq!(
             build_chat_completions_url("https://license.example.com/api/v1/llm", true),

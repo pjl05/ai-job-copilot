@@ -154,6 +154,9 @@ function resolveCustomHeaders(request: Request): OpenAICompatConfig {
   if (!baseUrl) {
     throw new LlmConfigError("请填写自定义接口地址（Base URL）。", 400);
   }
+  if (!apiKey) {
+    throw new LlmConfigError("请填写自定义接口密钥（API Key）。", 400);
+  }
   if (!model) {
     throw new LlmConfigError("请填写自定义模型名称（Model）。", 400);
   }
@@ -214,10 +217,8 @@ export async function callCustomOrServerChat(
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json",
+    Authorization: `Bearer ${config.apiKey}`,
   };
-  if (config.apiKey) {
-    headers.Authorization = `Bearer ${config.apiKey}`;
-  }
 
   const baseBody = {
     model: config.model,

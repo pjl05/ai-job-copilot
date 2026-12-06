@@ -9,7 +9,7 @@
 - **双音频源采集**：支持仅麦克风、仅系统声音（Windows WASAPI 回环），或双路同时采集（优先采纳系统声音并自动增益降噪）。
 - **本地离线语音识别（ASR）**：基于 `faster-whisper` + `webrtcvad`，支持自定义专业术语热词，音频识别全程在本地完成。
 - **双模式 AI 接入**：
-  - **自定义 OpenAI 兼容模型**：支持 DeepSeek、OpenAI、硅基流动（SiliconFlow）、本地 Ollama / vLLM / LM Studio 等任何兼容 `/v1/chat/completions` 的服务，内置常用预设与一键「测试连接」。
+  - **自定义 OpenAI 兼容模型**：支持 DeepSeek、OpenAI、通义千问（Qwen）、Kimi（Moonshot）、硅基流动（SiliconFlow）等任何兼容 `/v1/chat/completions` 的云端服务，内置常用预设与一键「测试连接」。
   - **平台激活码模式**：支持通过一次性兑换码接入托管 API 服务，开箱即用，无需本地保存真实模型密钥。
 - **背景预分析与上下文记忆**：支持预先分析个人资料、学习主题或岗位信息，自动提取专有名词热词与结构化参考依据，并在单次会话中保留近期问答上下文。
 - **悬浮隐私显示**：Windows 10 (Build 19041+) / Windows 11 下使用 `SetWindowDisplayAffinity` 捕获排除与文字区域裁剪（fail-closed 保护），支持鼠标穿透与字号、颜色、行宽、位置实时预览调整。
@@ -19,13 +19,13 @@
 
 ### 1. 自定义 OpenAI 兼容模型（默认推荐）
 
-适合有个人 API Key 或希望使用本地大模型的用户：
+适合已有个人云端模型 API Key 的用户：
 
 1. 启动程序后，在引导窗口点击 **「使用自定义 AI 模型（OpenAI 兼容）」**（或进入托盘 `设置...`）。
-2. 在「自定义 OpenAI 兼容模型」模式中填写：
-   - **Base URL**：例如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1`、`https://api.siliconflow.cn/v1` 或本地 `http://localhost:11434/v1`（程序会自动规范化 `/v1` 路径）。
-   - **API Key**：对应服务商密钥；使用 `localhost` / `127.0.0.1` 等本地服务时可留空。
-   - **Model**：例如 `deepseek-chat`、`gpt-4o-mini`、`Qwen/Qwen2.5-7B-Instruct`、`qwen2.5:7b` 等（支持下拉预设快速填充）。
+2. 在「自定义 OpenAI 兼容模型」模式中填写（以下三项均必填）：
+   - **Base URL**：例如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1`、`https://dashscope.aliyuncs.com/compatible-mode/v1`、`https://api.moonshot.cn/v1`、`https://api.siliconflow.cn/v1`（程序会自动规范化 `/v1` 路径）。
+   - **API Key**：对应云端服务商的 API Key（必填）。
+   - **Model**：例如 `deepseek-chat`、`gpt-4o-mini`、`qwen-plus`、`moonshot-v1-8k`、`Qwen/Qwen2.5-7B-Instruct` 等（支持下拉预设快速填充）。
 3. 可点击 **「测试连接」** 立即验证配置，完成后点击 **「保存」**。
 
 ### 2. 平台激活码模式（免配置）
@@ -38,31 +38,43 @@
 
 ## 语音识别（ASR）本地模型准备
 
-本仓库不包含数百 MB 的模型权重文件。源码直接运行时，请提前准备 `faster-whisper` 的 `small` 模型（CTranslate2 格式）：
+本仓库不包含数百 MB 的 Whisper 模型权重文件。通过源码直接运行时（普通源码运行未携带签名公钥，不会自动从 OSS 下载模型），请提前准备 `faster-whisper` 的 `small` 语音识别模型（CTranslate2 格式）：
 
-1. 从 HuggingFace（`Systran/faster-whisper-small`）或 ModelScope 下载完整模型目录（目录中必须包含 `model.bin`、`config.json`、`tokenizer.json`、`vocabulary.txt` 等文件）。
-2. 将模型放到以下任一路径：
-   - **项目内开发目录**：`<项目根目录>/models/small/model.bin`
-   - **Windows 用户数据目录**：`%LOCALAPPDATA%\FaceHelper\models\small\model.bin`
-   - **macOS / Linux 用户数据目录**：`~/.face-helper/models/small/model.bin`
-
-> 如果是正式签名打包发布的安装包（含更新公钥），首次启动会按 `release_config.py` / 环境变量 `MODEL_MANIFEST_URL` 自动下载并验签模型。
+1. 下载完整 `faster-whisper-small` 模型目录（以下方式任选其一，目录中须包含 `model.bin`、`config.json`、`tokenizer.json`、`vocabulary.txt` 等文件）：
+   - **HuggingFace**：从 [`Systran/faster-whisper-small`](https://huggingface.co/Systran/faster-whisper-small) 下载，例如：
+     ```powershell
+     pip install -U huggingface_hub
+     huggingface-cli download Systran/faster-whisper-small --local-dir models\small
+     ```
+   - **ModelScope（国内镜像推荐）**：下载 `Systran/faster-whisper-small`（或 `modelscope` CLI 下载到 `models\small`）。
+2. 确认模型文件放置在项目目录的 `models\small\` 下，结构如下：
+   ```text
+   voice-copilot-assistant\
+   ├── main.py
+   └── models\
+       └── small\
+           ├── config.json
+           ├── model.bin
+           ├── tokenizer.json
+           └── vocabulary.txt
+   ```
+   - **源码运行目录（推荐）**：`<项目根目录>\models\small\model.bin`
+   - **正式安装包目录**：安装版首次启动会按 `release_config.py` / 环境变量 `MODEL_MANIFEST_URL` 从 OSS 自动下载并校验签名，保存至 `%LOCALAPPDATA%\FaceHelper\models\small\model.bin`（并写入 `.model-version` 标记；手动放置源码运行请使用上面的项目内 `models\small\` 目录）。
 
 ## 快速开始（源码运行）
 
 ### 环境要求
 
-- Python 3.11+（Windows 推荐 3.11 x64；系统回环音频依赖 `pyaudiowpatch`，完整桌面运行推荐 Windows 10/11）
-- 已准备好上述 `models/small/` 模型文件
+- **操作系统与 Python**：因依赖 `pyaudiowpatch`（Windows WASAPI 系统回环音频采集）及 Win32 特性（`SetWindowDisplayAffinity` 捕获排除、窗口区域裁剪、`RegisterHotKey` 全局快捷键、`AppUserModelID` 等），完整运行需 **Windows 10/11 (Python 3.11+)**（推荐 Python 3.11 x64）。
+- **语音识别模型**：已按上方步骤准备好 `models\small\` 模型文件。
+- **AI 服务**：准备好云端大模型 API Key（如 DeepSeek、OpenAI、通义千问、Kimi、硅基流动），或平台激活码。
 
-### 安装依赖并启动
+### 安装依赖并启动（Windows PowerShell）
 
-```bash
+```powershell
+cd voice-copilot-assistant
 python -m venv venv
-# Windows PowerShell:
 .\venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source venv/bin/activate
 
 pip install -r requirements.txt
 python main.py
@@ -70,8 +82,10 @@ python main.py
 
 ### 运行单元测试
 
+以下核心逻辑测试不依赖 Win32/PyQt6 桌面环境，可在 Windows 或 macOS/Linux 上直接运行（完整发现测试在已安装全部依赖的 Windows 环境运行）：
+
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest tests/test_config.py tests/test_licensing.py tests/test_llm_client.py -v
 ```
 
 ## 常用配置与环境变量

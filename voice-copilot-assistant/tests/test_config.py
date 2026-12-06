@@ -93,7 +93,7 @@ class ConfigPersistenceTest(unittest.TestCase):
             self.assertEqual(migrated.custom_base_url, 'https://api.deepseek.com/v1')
             self.assertEqual(migrated.custom_model, 'deepseek-chat')
 
-    def test_has_api_access_for_personal_cloud_local_and_platform(self):
+    def test_has_api_access_for_personal_cloud_and_platform(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / 'config.json'
             with patch.object(config_module, 'config_path', return_value=path):
@@ -113,14 +113,20 @@ class ConfigPersistenceTest(unittest.TestCase):
                 # 缺少 model 或 base_url 时不可用
                 cfg.custom_llm['model'] = ''
                 self.assertFalse(cfg.has_api_access)
-                cfg.custom_llm['model'] = 'qwen2.5:7b'
+                cfg.custom_llm['model'] = 'qwen-plus'
+                cfg.custom_llm['base_url'] = ''
+                self.assertFalse(cfg.has_api_access)
 
-                # 本地地址无需 API Key
+                # 常见云端服务商同样必须填写 API Key（不再允许本地空 Key）
+                cfg.custom_llm['base_url'] = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
                 cfg._data['api_key'] = ''
-                cfg.custom_llm['base_url'] = 'http://localhost:11434/v1'
+                self.assertFalse(cfg.has_api_access)
+                cfg._data['api_key'] = 'sk-qwen'
                 self.assertTrue(cfg.has_api_access)
-                cfg.custom_llm['base_url'] = 'http://127.0.0.1:11434'
-                self.assertTrue(cfg.has_api_access)
+
+                cfg.custom_llm['base_url'] = 'https://api.moonshot.cn/v1'
+                cfg._data['api_key'] = ''
+                self.assertFalse(cfg.has_api_access)
 
                 # 平台模式检查 api_access_token
                 cfg._data['api_mode'] = 'platform'
@@ -143,8 +149,24 @@ class ConfigPersistenceTest(unittest.TestCase):
             'https://api.deepseek.com/v1',
         )
         self.assertEqual(
-            config_module.normalize_openai_base_url('http://localhost:11434'),
-            'http://localhost:11434/v1',
+            config_module.normalize_openai_base_url('api.openai.com'),
+            'https://api.openai.com/v1',
+        )
+        self.assertEqual(
+            config_module.normalize_openai_base_url('https://dashscope.aliyuncs.com/compatible-mode'),
+            'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        )
+        self.assertEqual(
+            config_module.normalize_openai_base_url('https://dashscope.aliyuncs.com/compatible-mode/v1/'),
+            'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        )
+        self.assertEqual(
+            config_module.normalize_openai_base_url('https://api.moonshot.cn'),
+            'https://api.moonshot.cn/v1',
+        )
+        self.assertEqual(
+            config_module.normalize_openai_base_url('https://api.siliconflow.cn/'),
+            'https://api.siliconflow.cn/v1',
         )
         self.assertEqual(
             config_module.normalize_openai_base_url('https://open.bigmodel.cn/api/paas/v4/'),

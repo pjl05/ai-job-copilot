@@ -9,7 +9,7 @@
 <p align="center">
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-161616?style=flat-square&labelColor=161616"></a>
   <a href="https://github.com/pjl05/ai-job-copilot/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/pjl05/ai-job-copilot?style=flat-square&color=223BFF&labelColor=161616"></a>
-  <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Ollama-223BFF?style=flat-square&labelColor=161616">
+  <img alt="BYOK" src="https://img.shields.io/badge/AI-OpenAI%20%7C%20DeepSeek%20%7C%20Qwen%20%7C%20Kimi-223BFF?style=flat-square&labelColor=161616">
   <img alt="Stack Web" src="https://img.shields.io/badge/Web-Vue3%20%2B%20FastAPI%20%2B%20Next.js-161616?style=flat-square&labelColor=161616">
   <img alt="Stack Desktop" src="https://img.shields.io/badge/Desktop-Rust%20Tauri%20%2B%20PyQt6%20Whisper-161616?style=flat-square&labelColor=161616">
 </p>
@@ -18,7 +18,7 @@
 
 <p align="center">
   <b>An end-to-end AI suite covering resume crafting & job autofill, company radar discovery, desktop coding/Q&A hotkeys, and local Whisper voice assistance.</b><br>
-  Battle-tested in competitions and live production with <b>6,000+ users</b>, now fully open-sourced with native <b>BYOK (OpenAI-compatible / local Ollama)</b> and optional hosted license support.
+  Battle-tested in competitions and live production with <b>6,000+ users</b>, now fully open-sourced with native <b>BYOK (OpenAI-compatible providers)</b> and optional hosted license support.
 </p>
 
 <p align="center">
@@ -79,7 +79,7 @@
 
 - **100% Local Speech-to-Text**: Powered by `faster-whisper` + `webrtcvad` with microphone and Windows WASAPI loopback audio capture plus custom domain hotwords.
 - **Context Pre-Analysis & Session Memory**: Pre-analyze resumes, job descriptions, or study topics before starting a mock interview or meeting session.
-- **Built-in Connection Tester & Presets**: Configure DeepSeek, OpenAI, SiliconFlow, or local Ollama directly in the Qt settings panel.
+- **Built-in Connection Tester & Presets**: Configure DeepSeek, OpenAI, Qwen, Kimi, or SiliconFlow directly in the Qt settings panel (full audio loopback & overlay protection runs on Windows 10/11).
 
 📖 Details: [`voice-copilot-assistant/README.md`](./voice-copilot-assistant/README.md)
 
@@ -94,8 +94,8 @@ Every tool in this suite speaks the standard **OpenAI-compatible `/v1/chat/compl
 | **DeepSeek** | `https://api.deepseek.com/v1` | `deepseek-chat` |
 | **OpenAI** | `https://api.openai.com/v1` | `gpt-4o-mini` |
 | **Qwen (DashScope)** | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` |
+| **Moonshot (Kimi)** | `https://api.moonshot.cn/v1` | `moonshot-v1-8k` |
 | **SiliconFlow** | `https://api.siliconflow.cn/v1` | `Qwen/Qwen2.5-7B-Instruct` |
-| **Local Ollama** | `http://localhost:11434/v1` | `qwen2.5:7b` (no API key required) |
 
 ---
 
@@ -104,7 +104,7 @@ Every tool in this suite speaks the standard **OpenAI-compatible `/v1/chat/compl
 | Dimension | Open-Source / BYOK Mode | Hosted / Managed Mode (Optional) |
 |---|---|---|
 | **Target Audience** | Developers, technical users, self-hosters | Non-technical users wanting zero setup |
-| **AI Cost** | Pay providers directly with your own key, or run locally for free with Ollama | Uses managed server-side quota via activation codes |
+| **AI Cost** | Pay cloud model providers directly with your own API key | Uses managed server-side quota via activation codes |
 | **Privacy** | Keys & local audio stay on your device or browser `localStorage` | Handled by the self-hosted `license-server` |
 
 ---
