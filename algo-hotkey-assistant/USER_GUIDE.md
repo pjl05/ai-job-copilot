@@ -56,16 +56,22 @@ AlgoAssistant 没有常驻主窗口。保存配置后，配置窗口会隐藏到
 #### 方案 A：自定义模型（OpenAI 兼容云端模型）
 
 1. 保持选中 **「自定义模型」** 标签页；
-2. 可直接点击常用预设快速填充：
+2. 可直接点击常用预设快速填充，或点击 **`+ 自定义模型`** 进入自由配置：
    - **DeepSeek**：`https://api.deepseek.com/v1`，模型 `deepseek-chat`
    - **OpenAI**：`https://api.openai.com/v1`，模型 `gpt-4o-mini`
    - **通义千问**：`https://dashscope.aliyuncs.com/compatible-mode/v1`，模型 `qwen-plus`
-   - **硅基流动**：`https://api.siliconflow.cn/v1`，模型 `deepseek-ai/DeepSeek-V3`
    - **Kimi**：`https://api.moonshot.cn/v1`，模型 `moonshot-v1-8k`
-3. 检查或填写以下三项：
-   - **Base URL**：支持 `https://api.openai.com`、`https://api.openai.com/v1` 或带尾部 `/` 的写法，程序会自动规范化拼接；
-   - **API Key**：填入对应云端服务商密钥（点击右侧“显示/隐藏”可核对输入；若已保存过 Key，留空表示保持不变；首次配置需必填）；
-   - **Model 名称**：填写目标模型 ID；
+   - **硅基流动**：`https://api.siliconflow.cn/v1`，模型 `deepseek-ai/DeepSeek-V3`
+   - **`+ 自定义模型`**：清空当前模型表单，按自定义兼容接口填写
+3. 检查或填写表单中的各项配置：
+   - **`* API 格式`**：当前固定使用 `OpenAI Chat Completions 格式`；
+   - **`* 自定义请求地址`** 与右侧 **「完整 URL」** 开关：
+     - **关闭「完整 URL」（默认）**：程序会自动规范化地址并补充 `/chat/completions`（仅填域名时自动补充 `/v1/chat/completions`）；
+     - **开启「完整 URL」**：直接按您填入的完整地址发起请求（适合自定义反代网关、非标准路径或带查询参数的端点），不再追加 `/v1` 或 `/chat/completions`；
+   - **`* 模型 ID`**：填写目标模型 ID（如 `deepseek-chat`、`gpt-4o-mini`）；
+   - **`模型展示名称`（可选）**：最多 64 个字符（右侧实时显示 `0/64` 字数统计），留空时默认显示模型 ID；
+   - **`* API 密钥`**：填入对应服务商密钥（点击右侧“显示/隐藏”可核对输入；若已保存过密钥，留空表示保持不变；首次配置需必填）；
+   - **`重置`**：点击表单右下角 **「重置」** 按钮可清空当前表单输入重新填写；
 4. 自定义模式无需输入激活码，配置完成后即可直接保存并启动。
 
 #### 方案 B：平台激活码（免配置体验）
@@ -150,7 +156,7 @@ AlgoAssistant 没有常驻主窗口。保存配置后，配置窗口会隐藏到
 - macOS：`~/Library/Application Support/AlgoAssistant/config.json`
 - Linux：`~/.config/AlgoAssistant/config.json`
 
-高级用户可在退出程序后手动编辑 `config.json` 中的 `hotkey`、`next_chunk_hotkey`、`qa_next_chunk_hotkey`、`custom_model`、`base_url` 等字段，重启后生效。支持主按键为 `A～Z`、`0～9`、`F1～F12`，修饰键支持 `CommandOrControl`、`Ctrl`、`Shift`、`Alt`、`Command`/`Win`。
+高级用户可在退出程序后手动编辑 `config.json` 中的 `hotkey`、`next_chunk_hotkey`、`qa_next_chunk_hotkey`、`custom_model`、`custom_display_name`、`custom_full_url`、`base_url` 等字段，重启后生效。支持主按键为 `A～Z`、`0～9`、`F1～F12`，修饰键支持 `CommandOrControl`、`Ctrl`、`Shift`、`Alt`、`Command`/`Win`。
 
 ## 8. 常见问题排查
 
@@ -166,7 +172,7 @@ AlgoAssistant 没有常驻主窗口。保存配置后，配置窗口会隐藏到
 ### 8.2 自定义模型返回 400 / 401 / 连接失败
 
 - **401 错误**：检查 `API Key` 是否有效、是否有多余空格；
-- **400 错误**：确认 `Model` 名称与目标服务商文档一致，且 `Base URL` 指向正确的 OpenAI 兼容路径（如通义千问为 `https://dashscope.aliyuncs.com/compatible-mode/v1`，Kimi 为 `https://api.moonshot.cn/v1`）；
+- **400 / 404 错误**：确认 `模型 ID` 与目标服务商文档一致，并检查 **「自定义请求地址」** 与 **「完整 URL」** 开关是否匹配（例如基础地址 `https://dashscope.aliyuncs.com/compatible-mode/v1` 或 `https://api.moonshot.cn/v1` 应关闭「完整 URL」；若填入已含完整端点路径的代理地址，则可开启「完整 URL」）；
 - **连接超时或失败**：检查本机网络与防火墙设置，并确认 `Base URL` 可正常访问。
 
 ### 8.3 选择题浮层不可见

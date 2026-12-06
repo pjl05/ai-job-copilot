@@ -106,7 +106,7 @@
 
 ## 接入你自己的 AI 模型（BYOK）
 
-四个项目在本次开源改造中均已完成 **OpenAI 兼容协议适配**，你可以在前端设置弹窗或桌面端配置界面中自由切换模型服务商，无需修改源码：
+四个项目在本次开源改造中均已完成 **OpenAI 兼容协议适配**，你可以在前端设置弹窗或桌面端配置界面中选择市场主流云端预设，或点击 **`+ 自定义模型`** 自由接入任意第三方兼容端点（支持 `OpenAI Chat Completions 格式`、`完整 URL` 开关直连非标端点、`模型展示名称` 与「测试连接」）：
 
 | 支持的模型 / 服务 | Base URL 示例 | 推荐 Model 示例 | 说明 |
 |---|---|---|---|
@@ -115,6 +115,7 @@
 | **阿里云百炼（通义千问）** | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` | 国内直连稳定 |
 | **Moonshot (Kimi)** | `https://api.moonshot.cn/v1` | `moonshot-v1-8k` | 长文本与中文理解表现优秀 |
 | **硅基流动（SiliconFlow）** | `https://api.siliconflow.cn/v1` | `Qwen/Qwen2.5-7B-Instruct` | 多款主流开源模型 API 聚合 |
+| **+ 自定义模型** | 任意 `https://...`（可开 `完整 URL`） | 任意 `Model ID` | 支持直连自定义完整路径（不自动追加 `/chat/completions`） |
 
 > 后端与客户端已针对第三方 OpenAI 兼容接口做了参数降级保护（如自动剥离非标准的 `thinking` / `reasoning_effort`、兼容空 `choices` 流式块及 Markdown JSON 代码块清洗），避免接非 DeepSeek 模型时出现 `400` 报错。
 

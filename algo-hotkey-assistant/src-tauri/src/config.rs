@@ -128,6 +128,10 @@ pub struct AppConfig {
     pub base_url: String,
     #[serde(default = "default_custom_model")]
     pub custom_model: String,
+    #[serde(default)]
+    pub custom_full_url: bool,
+    #[serde(default)]
+    pub custom_display_name: String,
     #[serde(default = "default_api_mode")]
     pub api_mode: String,
     #[serde(default)]
@@ -220,6 +224,8 @@ impl Default for AppConfig {
             deepseek_api_key: String::new(),
             base_url: default_base_url(),
             custom_model: default_custom_model(),
+            custom_full_url: false,
+            custom_display_name: String::new(),
             api_mode: default_api_mode(),
             platform_api_token: String::new(),
             license_token: String::new(),
@@ -305,7 +311,7 @@ fn extract_url_host(url: &str) -> Option<String> {
     let after_scheme = trimmed
         .strip_prefix("http://")
         .or_else(|| trimmed.strip_prefix("https://"))?;
-    let authority = after_scheme.split('/').next()?;
+    let authority = after_scheme.split(['/', '?', '#']).next()?;
     if authority.is_empty() || authority.contains(char::is_whitespace) {
         return None;
     }
@@ -376,6 +382,8 @@ mod tests {
         assert_eq!(config.algo.chunk_size, 500);
         assert_eq!(config.qa_chunk_size, 500);
         assert_eq!(config.custom_model, "deepseek-chat");
+        assert!(!config.custom_full_url);
+        assert_eq!(config.custom_display_name, "");
         assert_eq!(config.algo.channel.model, "deepseek-flash");
         assert_eq!(config.qa.model, "deepseek-flash");
         assert_eq!(config.choice.hotkey, "CommandOrControl+R");
@@ -416,5 +424,26 @@ mod tests {
         config.base_url = "ftp://example.com".to_string();
         assert!(!is_valid_http_url(&config.base_url));
         assert!(!has_api_key(&config));
+    }
+
+    #[test]
+    fn deserializes_custom_full_url_and_display_name_with_defaults() {
+        let legacy: AppConfig = serde_json::from_str("{}").expect("empty json should use defaults");
+        assert!(!legacy.custom_full_url);
+        assert!(legacy.custom_display_name.is_empty());
+
+        let custom_json = r#"{
+            "deepseek_api_key": "sk-custom",
+            "base_url": "https://gateway.example.com/openai/deployments/gpt4/chat/completions?api-version=2024-02-01",
+            "custom_model": "gpt-4o",
+            "custom_full_url": true,
+            "custom_display_name": "企业网关 GPT-4o",
+            "api_mode": "personal"
+        }"#;
+        let custom: AppConfig =
+            serde_json::from_str(custom_json).expect("custom fields should deserialize");
+        assert!(custom.custom_full_url);
+        assert_eq!(custom.custom_display_name, "企业网关 GPT-4o");
+        assert!(has_api_key(&custom));
     }
 }

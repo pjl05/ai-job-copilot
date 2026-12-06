@@ -28,7 +28,7 @@ class ConfigPersistenceTest(unittest.TestCase):
             self.assertEqual(migrated.interview_draft['job_text'], '已保存岗位')
             self.assertEqual(migrated.interview_draft['analysis_text'], '')
             self.assertEqual(migrated.interview_draft['hotwords'], [])
-            self.assertEqual(migrated._data['config_version'], 10)
+            self.assertEqual(migrated._data['config_version'], 11)
             self.assertEqual(migrated.llm['max_tokens'], 180)
 
     def test_v9_shortens_only_the_previous_default_answer_budget(self):
@@ -43,7 +43,7 @@ class ConfigPersistenceTest(unittest.TestCase):
                 migrated = config_module.Config()
 
             self.assertEqual(migrated.llm['max_tokens'], 180)
-            self.assertEqual(migrated._data['config_version'], 10)
+            self.assertEqual(migrated._data['config_version'], 11)
 
     def test_interview_draft_survives_restart_and_reset_defaults(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -87,11 +87,78 @@ class ConfigPersistenceTest(unittest.TestCase):
             with patch.object(config_module, 'config_path', return_value=path):
                 migrated = config_module.Config()
 
-            self.assertEqual(migrated._data['config_version'], 10)
+            self.assertEqual(migrated._data['config_version'], 11)
             self.assertEqual(migrated.api_mode, 'platform')
             self.assertEqual(migrated.llm['model'], 'deepseek-flash')
             self.assertEqual(migrated.custom_base_url, 'https://api.deepseek.com/v1')
             self.assertEqual(migrated.custom_model, 'deepseek-chat')
+            self.assertFalse(migrated.custom_full_url)
+            self.assertEqual(migrated.custom_display_name, '')
+
+    def test_v11_adds_full_url_and_display_name_preserving_custom_llm(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / 'config.json'
+            path.write_text(json.dumps({
+                'config_version': 10,
+                'api_mode': 'personal',
+                'api_key': 'sk-old',
+                'custom_llm': {
+                    'base_url': 'https://api.openai.com/v1',
+                    'model': 'gpt-4o-mini',
+                },
+            }), encoding='utf-8')
+
+            with patch.object(config_module, 'config_path', return_value=path):
+                migrated = config_module.Config()
+
+            self.assertEqual(migrated._data['config_version'], 11)
+            self.assertEqual(migrated.custom_base_url, 'https://api.openai.com/v1')
+            self.assertEqual(migrated.custom_model, 'gpt-4o-mini')
+            self.assertFalse(migrated.custom_full_url)
+            self.assertEqual(migrated.custom_display_name, '')
+
+    def test_full_url_display_name_validation_and_snapshot_rollback(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / 'config.json'
+            with patch.object(config_module, 'config_path', return_value=path):
+                cfg = config_module.Config()
+                snap = cfg.snapshot()
+
+                cfg._data['api_mode'] = 'personal'
+                cfg._data['api_key'] = 'sk-test'
+                cfg.custom_llm['full_url'] = True
+                cfg.custom_llm['model'] = 'custom-model'
+                cfg.custom_llm['display_name'] = '  ' + ('A' * 80) + '  '
+                self.assertEqual(len(cfg.custom_display_name), 64)
+                self.assertTrue(cfg.custom_full_url)
+
+                # full_url=True 时要求合法的 http/https 地址
+                cfg.custom_llm['base_url'] = 'api.example.com/v1/chat/completions'
+                self.assertFalse(cfg.has_api_access)
+
+                cfg.custom_llm['base_url'] = 'https://proxy.example.com/custom/chat?v=1'
+                self.assertTrue(cfg.has_api_access)
+
+                # snapshot / restore 回滚
+                cfg.restore(snap)
+                self.assertFalse(cfg.custom_full_url)
+                self.assertEqual(cfg.custom_display_name, '')
+                self.assertEqual(cfg.custom_base_url, 'https://api.deepseek.com/v1')
+
+    def test_validate_full_endpoint_url(self):
+        self.assertEqual(
+            config_module.validate_full_endpoint_url(
+                '  https://gateway.example.com/openai/chat?api-version=2024  '
+            ),
+            'https://gateway.example.com/openai/chat?api-version=2024',
+        )
+        self.assertEqual(
+            config_module.validate_full_endpoint_url('http://127.0.0.1:8000/chat'),
+            'http://127.0.0.1:8000/chat',
+        )
+        for bad in ('', 'api.example.com/chat', 'ftp://example.com/chat', 'https://'):
+            with self.assertRaises(ValueError):
+                config_module.validate_full_endpoint_url(bad)
 
     def test_has_api_access_for_personal_cloud_and_platform(self):
         with tempfile.TemporaryDirectory() as temp_dir:

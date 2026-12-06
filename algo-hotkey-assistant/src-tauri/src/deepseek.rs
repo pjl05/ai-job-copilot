@@ -115,23 +115,32 @@ fn should_disable_thinking(model: &str, is_platform_proxy: bool) -> bool {
 }
 
 /// 规范化 OpenAI 兼容接口的 `/chat/completions` 请求地址。
-/// 兼容 `https://api.openai.com`、`https://api.openai.com/v1`、带尾部 `/` 或完整端点。
-fn build_chat_completions_url(base_url: &str, is_platform_proxy: bool) -> String {
-    let trimmed = base_url.trim().trim_end_matches('/');
-    if trimmed.ends_with("/chat/completions") {
-        return trimmed.to_string();
+/// - `full_url == true`: 校验 `http://`/`https://` 后直接使用原始完整 URL，不再追加 `/v1` 或 `/chat/completions`。
+/// - `full_url == false`: 兼容 `https://api.openai.com`、`https://api.openai.com/v1`、带尾部 `/` 或完整端点。
+fn build_chat_completions_url(base_url: &str, full_url: bool) -> Result<String, String> {
+    if full_url {
+        let trimmed = base_url.trim();
+        if !crate::config::is_valid_http_url(trimmed) {
+            return Err("请求地址必须以 http:// 或 https:// 开头".to_string());
+        }
+        return Ok(trimmed.to_string());
     }
-    if is_platform_proxy {
-        return format!("{trimmed}/chat/completions");
+
+    let trimmed = base_url.trim().trim_end_matches('/');
+    if !crate::config::is_valid_http_url(trimmed) {
+        return Err("请求地址必须以 http:// 或 https:// 开头".to_string());
+    }
+    if trimmed.ends_with("/chat/completions") {
+        return Ok(trimmed.to_string());
     }
     let after_scheme = trimmed
         .split_once("://")
         .map(|(_, rest)| rest)
         .unwrap_or(trimmed);
     if !after_scheme.contains('/') {
-        format!("{trimmed}/v1/chat/completions")
+        Ok(format!("{trimmed}/v1/chat/completions"))
     } else {
-        format!("{trimmed}/chat/completions")
+        Ok(format!("{trimmed}/chat/completions"))
     }
 }
 
@@ -139,6 +148,7 @@ pub async fn solve(
     client: &reqwest::Client,
     api_key: &str,
     base_url: &str,
+    full_url: bool,
     model: &str,
     kind: PromptKind,
     algo_language: &str,
@@ -154,7 +164,7 @@ pub async fn solve(
         return Err("剪贴板为空".to_string());
     }
 
-    let url = build_chat_completions_url(base_url, is_platform_proxy);
+    let url = build_chat_completions_url(base_url, full_url)?;
     let prompt = system_prompt(kind, algo_language);
     let (thinking, reasoning_effort) = if should_disable_thinking(model, is_platform_proxy) {
         // 平台代理及特定 DeepSeek 推理/Flash 模型附带非思考开关，通用 OpenAI 兼容接口默认不附带以防 400。
@@ -361,40 +371,68 @@ mod tests {
     #[test]
     fn normalizes_base_url_variants() {
         assert_eq!(
-            build_chat_completions_url("https://api.openai.com", false),
+            build_chat_completions_url("https://api.openai.com", false).unwrap(),
             "https://api.openai.com/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("https://api.openai.com/", false),
+            build_chat_completions_url("https://api.openai.com/", false).unwrap(),
             "https://api.openai.com/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("https://api.openai.com/v1", false),
+            build_chat_completions_url("https://api.openai.com/v1", false).unwrap(),
             "https://api.openai.com/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("https://api.openai.com/v1/", false),
+            build_chat_completions_url("https://api.openai.com/v1/", false).unwrap(),
             "https://api.openai.com/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("https://api.deepseek.com", false),
+            build_chat_completions_url("https://api.deepseek.com", false).unwrap(),
             "https://api.deepseek.com/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("https://dashscope.aliyuncs.com/compatible-mode/v1", false),
+            build_chat_completions_url("https://dashscope.aliyuncs.com/compatible-mode/v1", false)
+                .unwrap(),
             "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("https://api.siliconflow.cn/v1/", false),
+            build_chat_completions_url("https://api.siliconflow.cn/v1/", false).unwrap(),
             "https://api.siliconflow.cn/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("https://api.moonshot.cn/v1", false),
+            build_chat_completions_url("https://api.moonshot.cn/v1", false).unwrap(),
             "https://api.moonshot.cn/v1/chat/completions"
         );
         assert_eq!(
-            build_chat_completions_url("https://license.example.com/api/v1/llm", true),
+            build_chat_completions_url("https://license.example.com/api/v1/llm", false).unwrap(),
             "https://license.example.com/api/v1/llm/chat/completions"
         );
+    }
+
+    #[test]
+    fn uses_exact_url_when_full_url_is_enabled() {
+        assert_eq!(
+            build_chat_completions_url("https://api.example.com/custom/endpoint", true).unwrap(),
+            "https://api.example.com/custom/endpoint"
+        );
+        assert_eq!(
+            build_chat_completions_url("https://api.example.com", true).unwrap(),
+            "https://api.example.com"
+        );
+        assert_eq!(
+            build_chat_completions_url(
+                "  https://gateway.example.com/openai/chat?api-version=2024-02-01  ",
+                true
+            )
+            .unwrap(),
+            "https://gateway.example.com/openai/chat?api-version=2024-02-01"
+        );
+        assert_eq!(
+            build_chat_completions_url("http://localhost:8080/chat/", true).unwrap(),
+            "http://localhost:8080/chat/"
+        );
+        assert!(build_chat_completions_url("ftp://api.example.com/chat", true).is_err());
+        assert!(build_chat_completions_url("not-a-url", true).is_err());
+        assert!(build_chat_completions_url("", true).is_err());
     }
 }

@@ -131,12 +131,141 @@
       color: #FFF;
       border-color: #111;
     }
+    .preset-btn.preset-btn-custom {
+      border-style: dashed;
+      border-color: #BDBDBD;
+      background: #FFF;
+      color: #111;
+    }
+    .preset-btn.preset-btn-custom:hover {
+      background: #F5F5F5;
+      border-color: #999;
+    }
+    .preset-btn.preset-btn-custom.active {
+      border-style: solid;
+      background: #111;
+      color: #FFF;
+      border-color: #111;
+    }
+    .req {
+      color: #EF4444;
+      margin-right: 2px;
+      font-weight: 700;
+    }
+    .opt-text {
+      font-weight: 400;
+      color: #888;
+    }
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .field-header label {
+      margin-bottom: 0;
+    }
+    .char-counter {
+      font-size: 11px;
+      color: #888;
+      font-family: "SF Mono", "JetBrains Mono", "Consolas", monospace;
+    }
+    .switch-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-text {
+      font-size: 11px;
+      font-weight: 600;
+      color: #444;
+    }
+    .switch-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .switch-track {
+      position: relative;
+      display: inline-block;
+      width: 32px;
+      height: 18px;
+      border-radius: 999px;
+      background: #D4D4D8;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FFF;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transition: transform 0.15s;
+    }
+    .switch-input:checked + .switch-track {
+      background: #111;
+    }
+    .switch-input:checked + .switch-track::after {
+      transform: translateX(14px);
+    }
+    .switch-input:focus-visible + .switch-track {
+      outline: 2px solid #3B82F6;
+      outline-offset: 2px;
+    }
+    select:disabled.format-select {
+      background: #F9FAFB;
+      color: #111;
+      cursor: default;
+      opacity: 1;
+    }
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+      padding-top: 8px;
+      border-top: 1px solid #F0F0F0;
+    }
+    .panel-tip {
+      font-size: 11px;
+      color: #777;
+      line-height: 1.4;
+    }
+    .btn-reset {
+      flex: 0 0 auto;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid #E5E5E5;
+      background: #FAFAFA;
+      color: #444;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-reset:hover {
+      background: #EFEFEF;
+      color: #111;
+    }
     .field-hint {
       font-size: 10px;
       color: #777;
       margin-top: -4px;
       margin-bottom: 10px;
       line-height: 1.5;
+      word-break: break-all;
     }
     .delivery-row {
       display: grid;
@@ -318,25 +447,54 @@
         <button class="preset-btn" type="button" data-preset="deepseek">DeepSeek</button>
         <button class="preset-btn" type="button" data-preset="openai">OpenAI</button>
         <button class="preset-btn" type="button" data-preset="qwen">通义千问</button>
-        <button class="preset-btn" type="button" data-preset="siliconflow">硅基流动</button>
         <button class="preset-btn" type="button" data-preset="kimi">Kimi</button>
+        <button class="preset-btn" type="button" data-preset="siliconflow">硅基流动</button>
+        <button class="preset-btn preset-btn-custom" id="customPresetBtn" type="button" data-preset="custom">+ 自定义模型</button>
       </div>
 
-      <label for="baseUrl">Base URL</label>
+      <label for="apiFormat"><span class="req">*</span> API 格式</label>
+      <div class="input-wrap">
+        <select id="apiFormat" class="format-select" disabled>
+          <option value="openai-chat">OpenAI Chat Completions 格式</option>
+        </select>
+      </div>
+
+      <div class="field-header">
+        <label for="baseUrl"><span class="req">*</span> 自定义请求地址</label>
+        <label class="switch-control" for="customFullUrl">
+          <span class="switch-text">完整 URL</span>
+          <input id="customFullUrl" type="checkbox" class="switch-input" />
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+      </div>
       <div class="input-wrap">
         <input id="baseUrl" type="text" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false" />
       </div>
+      <div class="field-hint" id="urlHint">关闭时自动补充 /chat/completions，开启后按完整地址请求。</div>
 
-      <label for="key" id="keyLabel">API Key</label>
+      <label for="customModel"><span class="req">*</span> 模型 ID</label>
+      <div class="input-wrap">
+        <input id="customModel" type="text" placeholder="deepseek-chat" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <div class="field-header">
+        <label for="customDisplayName">模型展示名称 <span class="opt-text">（可选）</span></label>
+        <span class="char-counter" id="displayNameCount">0/64</span>
+      </div>
+      <div class="input-wrap">
+        <input id="customDisplayName" type="text" maxlength="64" placeholder="deepseek-chat" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <label for="key" id="keyLabel"><span class="req">*</span> API 密钥</label>
       <div class="input-wrap has-toggle">
         <input id="key" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
         <button class="toggle" id="toggle" type="button">显示</button>
       </div>
-      <div class="field-hint" id="keyHint">支持 DeepSeek、OpenAI、通义千问、硅基流动、Kimi 等 OpenAI 兼容云端接口。</div>
+      <div class="field-hint" id="keyHint">支持 DeepSeek、OpenAI、通义千问、Kimi、硅基流动及任意 OpenAI 兼容接口。</div>
 
-      <label for="customModel">Model 名称</label>
-      <div class="input-wrap" style="margin-bottom: 0;">
-        <input id="customModel" type="text" placeholder="deepseek-chat" autocomplete="off" spellcheck="false" />
+      <div class="panel-footer">
+        <span class="panel-tip" id="panelTip">填写后点击下方“保存并启动”生效</span>
+        <button class="btn-reset" id="resetCustomModel" type="button">重置</button>
       </div>
     </div>
 
@@ -477,11 +635,18 @@
     const modePlatformBtn = document.getElementById('modePlatformBtn');
     const personalPanel = document.getElementById('personalPanel');
     const platformPanel = document.getElementById('platformPanel');
-    const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
+    const presetButtons = Array.from(document.querySelectorAll('.preset-btn[data-preset]:not([data-preset="custom"])'));
+    const customPresetBtn = document.getElementById('customPresetBtn');
+    const customFullUrlInput = document.getElementById('customFullUrl');
     const baseUrlInput = document.getElementById('baseUrl');
+    const urlHint = document.getElementById('urlHint');
+    const customModelInput = document.getElementById('customModel');
+    const customDisplayNameInput = document.getElementById('customDisplayName');
+    const displayNameCount = document.getElementById('displayNameCount');
     const keyInput = document.getElementById('key');
     const keyHint = document.getElementById('keyHint');
-    const customModelInput = document.getElementById('customModel');
+    const panelTip = document.getElementById('panelTip');
+    const resetCustomModelBtn = document.getElementById('resetCustomModel');
     const toggle = document.getElementById('toggle');
     const saveBtn = document.getElementById('save');
     const laterBtn = document.getElementById('later');
@@ -521,18 +686,63 @@
       }
     }
 
+    function previewRequestUrl(rawUrl, fullUrl) {
+      const trimmed = rawUrl.trim();
+      if (!trimmed || !isValidHttpUrl(trimmed)) return '';
+      if (fullUrl) return trimmed;
+      const clean = trimmed.replace(/\/+$/, '');
+      if (clean.endsWith('/chat/completions')) return clean;
+      const afterScheme = clean.split('://')[1] || clean;
+      return afterScheme.includes('/')
+        ? `${clean}/chat/completions`
+        : `${clean}/v1/chat/completions`;
+    }
+
+    function syncUrlHint() {
+      const fullUrl = customFullUrlInput.checked;
+      baseUrlInput.placeholder = fullUrl
+        ? 'https://example.com/v1/chat/completions'
+        : 'https://api.deepseek.com/v1';
+      const preview = previewRequestUrl(baseUrlInput.value, fullUrl);
+      if (fullUrl) {
+        urlHint.textContent = preview
+          ? `开启后按完整地址请求（实际请求：${preview}）`
+          : '开启后按完整地址请求，不再自动追加 /v1 或 /chat/completions。';
+      } else {
+        urlHint.textContent = preview
+          ? `关闭时自动补充 /chat/completions（实际请求：${preview}）`
+          : '关闭时自动补充 /chat/completions，开启后按完整地址请求。';
+      }
+    }
+
+    function syncDisplayNameField() {
+      const chars = Array.from(customDisplayNameInput.value);
+      if (chars.length > 64) {
+        customDisplayNameInput.value = chars.slice(0, 64).join('');
+      }
+      const len = Math.min(chars.length, 64);
+      displayNameCount.textContent = `${len}/64`;
+      customDisplayNameInput.placeholder = customModelInput.value.trim() || '默认显示模型 ID';
+    }
+
     function syncPresetHighlight() {
+      const fullUrl = customFullUrlInput.checked;
       const normalizedUrl = baseUrlInput.value.trim().replace(/\/+$/, '').toLowerCase();
+      let anyPresetMatched = false;
       presetButtons.forEach((btn) => {
         const preset = MODEL_PRESETS[btn.dataset.preset];
-        const match = preset && preset.baseUrl.toLowerCase() === normalizedUrl;
-        btn.classList.toggle('active', Boolean(match));
+        const match = !fullUrl && Boolean(preset && preset.baseUrl.toLowerCase() === normalizedUrl);
+        if (match) anyPresetMatched = true;
+        btn.classList.toggle('active', match);
       });
+      customPresetBtn.classList.toggle('active', !anyPresetMatched);
     }
 
     function syncKeyPlaceholder() {
       keyInput.placeholder = hasPersonalApiKey ? '已配置，留空保持不变' : 'sk-...';
-      keyHint.textContent = '支持 DeepSeek、OpenAI、通义千问、硅基流动、Kimi 等 OpenAI 兼容云端接口。';
+      keyHint.textContent = hasPersonalApiKey
+        ? '已保存 API 密钥，留空保持不变；支持 DeepSeek、OpenAI、通义千问、Kimi、硅基流动及任意 OpenAI 兼容接口。'
+        : '请填写 API 密钥；支持 DeepSeek、OpenAI、通义千问、Kimi、硅基流动及任意 OpenAI 兼容接口。';
     }
 
     function setApiMode(mode) {
@@ -567,20 +777,71 @@
     modePersonalBtn.addEventListener('click', () => setApiMode('personal'));
     modePlatformBtn.addEventListener('click', () => setApiMode('platform'));
 
+    function resetPersonalForm(tipText) {
+      baseUrlInput.value = '';
+      customFullUrlInput.checked = false;
+      customModelInput.value = '';
+      customDisplayNameInput.value = '';
+      keyInput.value = '';
+      keyInput.type = 'password';
+      toggle.textContent = '显示';
+      syncUrlHint();
+      syncDisplayNameField();
+      syncPresetHighlight();
+      syncKeyPlaceholder();
+      panelTip.textContent = tipText || '填写后点击下方“保存并启动”生效';
+      if (status.classList.contains('error')) {
+        status.textContent = '';
+        status.className = 'status';
+      }
+      baseUrlInput.focus();
+    }
+
     presetButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const preset = MODEL_PRESETS[btn.dataset.preset];
         if (!preset) return;
         baseUrlInput.value = preset.baseUrl;
+        customFullUrlInput.checked = false;
         customModelInput.value = preset.model;
+        customDisplayNameInput.value = '';
+        panelTip.textContent = '填写后点击下方“保存并启动”生效';
+        syncUrlHint();
+        syncDisplayNameField();
         syncPresetHighlight();
         syncKeyPlaceholder();
       });
     });
 
+    customPresetBtn.addEventListener('click', () => {
+      resetPersonalForm('已切换至自定义模型表单，请填写接口地址与模型 ID');
+    });
+
+    resetCustomModelBtn.addEventListener('click', () => {
+      resetPersonalForm('已重置表单，可点击上方预设或填写自定义配置');
+    });
+
+    customFullUrlInput.addEventListener('change', () => {
+      panelTip.textContent = '填写后点击下方“保存并启动”生效';
+      syncUrlHint();
+      syncPresetHighlight();
+    });
+
     baseUrlInput.addEventListener('input', () => {
+      panelTip.textContent = '填写后点击下方“保存并启动”生效';
+      syncUrlHint();
       syncPresetHighlight();
       syncKeyPlaceholder();
+    });
+
+    customModelInput.addEventListener('input', () => {
+      panelTip.textContent = '填写后点击下方“保存并启动”生效';
+      syncDisplayNameField();
+    });
+
+    customDisplayNameInput.addEventListener('input', () => {
+      panelTip.textContent = '填写后点击下方“保存并启动”生效';
+      syncDisplayNameField();
     });
 
     toggle.addEventListener('click', () => {
@@ -718,9 +979,12 @@
     choicePreviewInputs.forEach(input => input.addEventListener('input', scheduleChoicePreview));
 
     saveBtn.addEventListener('click', async () => {
-      const baseUrl = baseUrlInput.value.trim().replace(/\/+$/, '');
+      const fullUrl = customFullUrlInput.checked;
+      const rawBaseUrl = baseUrlInput.value.trim();
+      const baseUrl = fullUrl ? rawBaseUrl : rawBaseUrl.replace(/\/+$/, '');
       const key = keyInput.value.trim();
       const customModel = customModelInput.value.trim();
+      const customDisplayName = customDisplayNameInput.value.trim();
       const lang = getLanguageValue();
       const algoChunkSize = Number.parseInt(algoChunkSizeInput.value, 10);
       const qaChunkSize = Number.parseInt(qaChunkSizeInput.value, 10);
@@ -747,17 +1011,22 @@
 
       if (currentApiMode === 'personal') {
         if (!baseUrl || !isValidHttpUrl(baseUrl)) {
-          status.textContent = '请输入有效的 Base URL（需以 http:// 或 https:// 开头）';
+          status.textContent = '请输入有效的请求地址（需以 http:// 或 https:// 开头）';
           status.className = 'status error';
           return;
         }
         if (!customModel) {
-          status.textContent = '请填写 Model 名称（如 deepseek-chat / gpt-4o-mini / qwen-plus）';
+          status.textContent = '请填写模型 ID（如 deepseek-chat / gpt-4o-mini / qwen-plus）';
+          status.className = 'status error';
+          return;
+        }
+        if (Array.from(customDisplayName).length > 64) {
+          status.textContent = '模型展示名称最多 64 个字符';
           status.className = 'status error';
           return;
         }
         if (!key && !hasPersonalApiKey) {
-          status.textContent = '请输入 API Key';
+          status.textContent = '请输入 API 密钥';
           status.className = 'status error';
           return;
         }
@@ -779,6 +1048,8 @@
           apiMode: currentApiMode,
           baseUrl: currentApiMode === 'personal' ? baseUrl : null,
           customModel: currentApiMode === 'personal' ? customModel : null,
+          customFullUrl: currentApiMode === 'personal' ? fullUrl : null,
+          customDisplayName: currentApiMode === 'personal' ? customDisplayName : null,
           algoLanguage: lang || null,
           algoSegmented: algoMode.value === 'segmented',
           algoChunkSize,
@@ -811,7 +1082,7 @@
       }
     });
 
-    [baseUrlInput, keyInput, customModelInput].forEach((input) => {
+    [baseUrlInput, keyInput, customModelInput, customDisplayNameInput].forEach((input) => {
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') saveBtn.click();
       });
@@ -826,7 +1097,11 @@
         licenseActive = Boolean(cfg.license_active);
 
         baseUrlInput.value = cfg.base_url || MODEL_PRESETS.deepseek.baseUrl;
+        customFullUrlInput.checked = Boolean(cfg.custom_full_url);
         customModelInput.value = cfg.custom_model || MODEL_PRESETS.deepseek.model;
+        customDisplayNameInput.value = cfg.custom_display_name || '';
+        syncUrlHint();
+        syncDisplayNameField();
         syncPresetHighlight();
         syncKeyPlaceholder();
 
@@ -905,6 +1180,8 @@
         scheduleChoicePreview();
         syncDeliveryInputs();
       } catch (e) {
+        syncUrlHint();
+        syncDisplayNameField();
         syncPresetHighlight();
         syncKeyPlaceholder();
       }

@@ -87,7 +87,7 @@
 
 ## Connect Your Own AI (BYOK)
 
-Every tool in this suite speaks the standard **OpenAI-compatible `/v1/chat/completions` protocol** and includes compatibility guards for third-party providers (stripping DeepSeek-specific non-standard fields like `thinking` / `reasoning_effort` when using generic endpoints, handling empty streaming `choices` chunks, and cleaning Markdown JSON fences):
+Every tool in this suite speaks the standard **OpenAI-compatible `/v1/chat/completions` protocol**, providing both one-click cloud presets and a dedicated **`+ Custom Model`** form (with `OpenAI Chat Completions` format, a **Full URL** toggle for exact non-standard endpoints, optional display name, and live connection test). Compatibility guards automatically strip DeepSeek-specific fields (`thinking` / `reasoning_effort`) when using generic endpoints, handle empty streaming `choices` chunks, and clean Markdown JSON fences:
 
 | Provider | Base URL | Example Model |
 |---|---|---|
@@ -96,6 +96,7 @@ Every tool in this suite speaks the standard **OpenAI-compatible `/v1/chat/compl
 | **Qwen (DashScope)** | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` |
 | **Moonshot (Kimi)** | `https://api.moonshot.cn/v1` | `moonshot-v1-8k` |
 | **SiliconFlow** | `https://api.siliconflow.cn/v1` | `Qwen/Qwen2.5-7B-Instruct` |
+| **+ Custom Model** | Any `https://...` (optional **Full URL** mode) | Any Model ID |
 
 ---
 

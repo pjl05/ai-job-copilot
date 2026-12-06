@@ -3,6 +3,19 @@ import { callLlmChat, extractChoiceContent, formatUpstreamError } from "@/lib/ll
 export const runtime = "edge";
 
 export async function POST(request: Request) {
+  let fullUrl: boolean | undefined;
+  try {
+    const rawBody = await request.text();
+    if (rawBody.trim()) {
+      const body = JSON.parse(rawBody) as { fullUrl?: unknown };
+      if (typeof body?.fullUrl === "boolean") {
+        fullUrl = body.fullUrl;
+      }
+    }
+  } catch {
+    // 忽略空请求体或非 JSON 请求体，回退读取 X-LLM-Full-URL 请求头
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   const startedAt = Date.now();
@@ -13,6 +26,7 @@ export async function POST(request: Request) {
         temperature: 0,
         max_tokens: 16,
         requireJson: false,
+        fullUrl,
         messages: [{ role: "user", content: "请只回复 OK" }],
       },
       controller.signal,

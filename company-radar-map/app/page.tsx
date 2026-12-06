@@ -41,7 +41,14 @@ type AppConfig = { key: string; securityCode: string; configured: boolean; hasLi
 type LicenseApiResponse = { valid?: boolean; license_token?: string; access_token?: string; message?: string; detail?: string; requests_used?: number; request_limit?: number };
 type LlmMode = "server" | "custom" | "license";
 type OnboardingTab = "custom" | "license";
-type CustomLlmConfig = { baseUrl: string; apiKey: string; model: string };
+type CustomLlmConfig = {
+  id: string;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  fullUrl: boolean;
+  displayName: string;
+};
 type TestResultState = { ok: boolean; message: string } | null;
 
 declare global { interface Window { AMap?: any; _AMapSecurityConfig?: { securityJsCode: string } } }
@@ -60,15 +67,25 @@ const LICENSE_TOKEN_STORAGE_KEY = "company-map:license-token:v1";
 const API_ACCESS_TOKEN_STORAGE_KEY = "company-map:api-access-token:v1";
 const LLM_MODE_STORAGE_KEY = "company-map:llm-mode:v1";
 const CUSTOM_LLM_STORAGE_KEY = "company-map:custom-llm:v1";
+const CUSTOM_LLM_PROFILES_STORAGE_KEY = "company-map:custom-llm-profiles:v1";
 const ANALYSIS_CACHE_TTL = 30 * 24 * 60 * 60 * 1000;
+const MAX_DISPLAY_NAME_LENGTH = 64;
 
-const EMPTY_CUSTOM_LLM: CustomLlmConfig = { baseUrl: "", apiKey: "", model: "" };
+const EMPTY_CUSTOM_LLM: CustomLlmConfig = {
+  id: "custom-new",
+  baseUrl: "",
+  apiKey: "",
+  model: "",
+  fullUrl: false,
+  displayName: "",
+};
 
 const LLM_PRESETS = [
   { id: "deepseek", label: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
   { id: "openai", label: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
   { id: "qwen", label: "通义千问 Qwen", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
   { id: "siliconflow", label: "硅基流动 SiliconFlow", baseUrl: "https://api.siliconflow.cn/v1", model: "deepseek-ai/DeepSeek-V3" },
+  { id: "kimi", label: "Kimi", baseUrl: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k" },
 ] as const;
 
 function browserDeviceId() {
@@ -82,10 +99,18 @@ function browserDeviceId() {
 function isValidHttpUrl(value: string) {
   try {
     const parsed = new URL(value.trim());
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && !parsed.username && !parsed.password;
   } catch {
     return false;
   }
+}
+
+function previewResolvedUrl(rawUrl: string, fullUrl: boolean): string {
+  const value = rawUrl.trim();
+  if (!isValidHttpUrl(value)) return "";
+  if (fullUrl) return value;
+  const normalized = value.replace(/\/+$/, "");
+  return normalized.endsWith("/chat/completions") ? normalized : `${normalized}/chat/completions`;
 }
 
 function isAsciiPrintable(value: string) {
@@ -101,16 +126,44 @@ function isCustomLlmReady(config: CustomLlmConfig) {
   );
 }
 
+function inferConfigId(config: Partial<CustomLlmConfig>): string {
+  if (typeof config.id === "string" && config.id.trim()) return config.id.trim();
+  const baseUrl = (config.baseUrl || "").trim().replace(/\/+$/, "");
+  const matchedPreset = LLM_PRESETS.find((preset) => preset.baseUrl === baseUrl);
+  return matchedPreset ? matchedPreset.id : "custom-default";
+}
+
+function normalizeCustomLlm(raw: Partial<CustomLlmConfig> | null | undefined, fallbackId = "custom-new"): CustomLlmConfig {
+  if (!raw || typeof raw !== "object") return { ...EMPTY_CUSTOM_LLM, id: fallbackId };
+  const baseUrl = typeof raw.baseUrl === "string" ? raw.baseUrl.trim() : "";
+  const apiKey = typeof raw.apiKey === "string" ? raw.apiKey.trim() : "";
+  const model = typeof raw.model === "string" ? raw.model.trim() : "";
+  const fullUrl = Boolean(raw.fullUrl);
+  const displayName = typeof raw.displayName === "string" ? raw.displayName.trim().slice(0, MAX_DISPLAY_NAME_LENGTH) : "";
+  const id = typeof raw.id === "string" && raw.id.trim()
+    ? raw.id.trim()
+    : baseUrl
+      ? inferConfigId({ baseUrl })
+      : fallbackId;
+  return { id, baseUrl, apiKey, model, fullUrl, displayName };
+}
+
 function validateCustomLlmDraft(draft: CustomLlmConfig): string | null {
   const baseUrl = draft.baseUrl.trim();
   const apiKey = draft.apiKey.trim();
   const model = draft.model.trim();
-  if (!baseUrl) return "请填写 Base URL，例如 https://api.deepseek.com/v1";
-  if (!isValidHttpUrl(baseUrl)) return "Base URL 格式无效，请以 http:// 或 https:// 开头";
-  if (!apiKey) return "请填写 API Key，例如 sk-...";
-  if (!model) return "请填写模型名称（Model），例如 deepseek-chat";
+  const displayName = draft.displayName.trim();
+  if (!baseUrl) {
+    return draft.fullUrl
+      ? "请填写完整请求地址，例如 https://api.example.com/v1/chat/completions"
+      : "请填写自定义请求地址，例如 https://api.deepseek.com/v1";
+  }
+  if (!isValidHttpUrl(baseUrl)) return "请求地址格式无效，请以 http:// 或 https:// 开头，且不能包含用户名或密码";
+  if (!model) return "请填写模型 ID，例如 deepseek-chat";
+  if (displayName.length > MAX_DISPLAY_NAME_LENGTH) return `模型展示名称不能超过 ${MAX_DISPLAY_NAME_LENGTH} 个字符`;
+  if (!apiKey) return "请填写 API 密钥，例如 sk-...";
   if (!isAsciiPrintable(baseUrl) || !isAsciiPrintable(apiKey) || !isAsciiPrintable(model)) {
-    return "Base URL、API Key 和模型名称仅支持英文字符与标准符号，请勿包含中文或特殊字符";
+    return "请求地址、模型 ID 和 API 密钥仅支持英文字符与标准符号，请勿包含中文或特殊字符";
   }
   return null;
 }
@@ -120,13 +173,35 @@ function readStoredCustomLlm(): CustomLlmConfig {
     const raw = localStorage.getItem(CUSTOM_LLM_STORAGE_KEY);
     if (!raw) return EMPTY_CUSTOM_LLM;
     const parsed = JSON.parse(raw) as Partial<CustomLlmConfig>;
-    return {
-      baseUrl: typeof parsed.baseUrl === "string" ? parsed.baseUrl.trim() : "",
-      apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "",
-      model: typeof parsed.model === "string" ? parsed.model.trim() : "",
-    };
+    return normalizeCustomLlm(parsed, "custom-default");
   } catch {
     return EMPTY_CUSTOM_LLM;
+  }
+}
+
+function readStoredCustomProfiles(activeFallback?: CustomLlmConfig): CustomLlmConfig[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_LLM_PROFILES_STORAGE_KEY);
+    const list: CustomLlmConfig[] = [];
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item === "object") {
+            const normalized = normalizeCustomLlm(item as Partial<CustomLlmConfig>, `custom-${list.length + 1}`);
+            if (isCustomLlmReady(normalized) && !list.some((existing) => existing.id === normalized.id)) {
+              list.push(normalized);
+            }
+          }
+        }
+      }
+    }
+    if (activeFallback && isCustomLlmReady(activeFallback) && !list.some((item) => item.id === activeFallback.id)) {
+      list.unshift(activeFallback);
+    }
+    return list;
+  } catch {
+    return activeFallback && isCustomLlmReady(activeFallback) ? [activeFallback] : [];
   }
 }
 
@@ -150,6 +225,9 @@ function buildLlmHeaders(
     headers["X-LLM-Base-URL"] = custom.baseUrl.trim();
     headers["X-LLM-API-Key"] = custom.apiKey.trim();
     headers["X-LLM-Model"] = custom.model.trim();
+    if (custom.fullUrl) {
+      headers["X-LLM-Full-URL"] = "true";
+    }
   } else if (mode === "license") {
     headers["X-API-Access-Token"] = accessToken;
     headers["X-Device-ID"] = devId;
@@ -245,6 +323,241 @@ function normalizePois(pois: any[]): Company[] {
   }));
 }
 
+type CustomLlmPanelProps = {
+  idPrefix: string;
+  draft: CustomLlmConfig;
+  selectedConfigId: string;
+  savedProfiles: CustomLlmConfig[];
+  activeCustomId: string;
+  showApiKey: boolean;
+  testBusy: boolean;
+  submitLabel: string;
+  onSelectPreset: (presetId: string) => void;
+  onSelectSavedProfile: (profile: CustomLlmConfig) => void;
+  onStartNewCustom: () => void;
+  onRemoveProfile: (profileId: string) => void;
+  onChangeDraft: (next: CustomLlmConfig) => void;
+  onToggleShowApiKey: () => void;
+  onTest: () => void;
+  onReset: () => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+};
+
+function CustomLlmFormPanel({
+  idPrefix,
+  draft,
+  selectedConfigId,
+  savedProfiles,
+  activeCustomId,
+  showApiKey,
+  testBusy,
+  submitLabel,
+  onSelectPreset,
+  onSelectSavedProfile,
+  onStartNewCustom,
+  onRemoveProfile,
+  onChangeDraft,
+  onToggleShowApiKey,
+  onTest,
+  onReset,
+  onSubmit,
+}: CustomLlmPanelProps) {
+  const presetIds = new Set<string>(LLM_PRESETS.map((item) => item.id));
+  const customOnlyProfiles = savedProfiles.filter((item) => !presetIds.has(item.id));
+  const resolvedPreview = previewResolvedUrl(draft.baseUrl, draft.fullUrl);
+
+  return (
+    <>
+      <div className="preset-row" aria-label="常用接口预设与自定义模型">
+        {LLM_PRESETS.map((preset) => {
+          const isSaved = savedProfiles.some((item) => item.id === preset.id);
+          const isActive = selectedConfigId === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              className={`preset-chip ${isActive ? "active" : ""}`}
+              onClick={() => onSelectPreset(preset.id)}
+            >
+              {isSaved && <span className="preset-saved-dot" aria-hidden="true" />}
+              <span>{preset.label}</span>
+            </button>
+          );
+        })}
+
+        {customOnlyProfiles.map((profile) => {
+          const label = profile.displayName.trim() || profile.model.trim() || "自定义模型";
+          const isSelected = selectedConfigId === profile.id;
+          const isInUse = activeCustomId === profile.id;
+          return (
+            <span key={profile.id} className={`preset-chip-group ${isSelected ? "active" : ""}`}>
+              <button
+                type="button"
+                className={`preset-chip saved ${isSelected ? "active" : ""}`}
+                onClick={() => onSelectSavedProfile(profile)}
+                title={`${label}（${profile.model}）`}
+              >
+                {isInUse && <span className="preset-saved-dot" aria-hidden="true" />}
+                <span className="preset-chip-text">{label}</span>
+              </button>
+              <button
+                type="button"
+                className="preset-chip-remove"
+                onClick={() => onRemoveProfile(profile.id)}
+                aria-label={`删除配置 ${label}`}
+                title="删除该配置"
+              >
+                <X size={12} />
+              </button>
+            </span>
+          );
+        })}
+
+        <button
+          type="button"
+          className={`preset-chip add-custom ${selectedConfigId === "custom-new" ? "active" : ""}`}
+          onClick={onStartNewCustom}
+        >
+          + 自定义模型
+        </button>
+      </div>
+
+      <form className="llm-config-form" onSubmit={onSubmit}>
+        <div className="llm-field">
+          <div className="field-label-row">
+            <span className="field-label"><em className="field-required">*</em>API 格式</span>
+          </div>
+          <div className="api-format-box">
+            <span>OpenAI Chat Completions 格式</span>
+          </div>
+        </div>
+
+        <div className="llm-field">
+          <div className="field-label-row">
+            <label htmlFor={`${idPrefix}-base-url`} className="field-label">
+              <em className="field-required">*</em>自定义请求地址
+            </label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={draft.fullUrl}
+              className={`url-switch-control ${draft.fullUrl ? "checked" : ""}`}
+              onClick={() => onChangeDraft({ ...draft, fullUrl: !draft.fullUrl })}
+            >
+              <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
+              <span>完整 URL</span>
+            </button>
+          </div>
+          <input
+            id={`${idPrefix}-base-url`}
+            type="url"
+            value={draft.baseUrl}
+            onChange={(event) => onChangeDraft({ ...draft, baseUrl: event.target.value })}
+            placeholder={draft.fullUrl ? "https://api.example.com/v1/chat/completions" : "https://api.deepseek.com/v1"}
+            autoComplete="off"
+            spellCheck={false}
+            required
+          />
+          <p className="field-help">
+            关闭时自动补全 <code>/chat/completions</code>，开启时按完整地址直接请求
+            {resolvedPreview && (
+              <span className="field-help-preview">实际请求：{resolvedPreview}</span>
+            )}
+          </p>
+        </div>
+
+        <div className="llm-field">
+          <div className="field-label-row">
+            <label htmlFor={`${idPrefix}-model-id`} className="field-label">
+              <em className="field-required">*</em>模型 ID
+            </label>
+          </div>
+          <input
+            id={`${idPrefix}-model-id`}
+            type="text"
+            value={draft.model}
+            onChange={(event) => onChangeDraft({ ...draft, model: event.target.value })}
+            placeholder="deepseek-chat / gpt-4o-mini / qwen-plus"
+            autoComplete="off"
+            spellCheck={false}
+            required
+          />
+        </div>
+
+        <div className="llm-field">
+          <div className="field-label-row">
+            <label htmlFor={`${idPrefix}-display-name`} className="field-label">
+              模型展示名称<span className="field-optional">（可选）</span>
+            </label>
+            <span className="field-counter">{draft.displayName.length} / {MAX_DISPLAY_NAME_LENGTH}</span>
+          </div>
+          <input
+            id={`${idPrefix}-display-name`}
+            type="text"
+            value={draft.displayName}
+            maxLength={MAX_DISPLAY_NAME_LENGTH}
+            onChange={(event) => onChangeDraft({ ...draft, displayName: event.target.value.slice(0, MAX_DISPLAY_NAME_LENGTH) })}
+            placeholder={draft.model.trim() || "默认显示模型 ID"}
+            autoComplete="off"
+          />
+        </div>
+
+        <div className="llm-field">
+          <div className="field-label-row">
+            <label htmlFor={`${idPrefix}-api-key`} className="field-label">
+              <em className="field-required">*</em>API 密钥
+            </label>
+          </div>
+          <div className="password-field">
+            <input
+              id={`${idPrefix}-api-key`}
+              type={showApiKey ? "text" : "password"}
+              value={draft.apiKey}
+              onChange={(event) => onChangeDraft({ ...draft, apiKey: event.target.value })}
+              placeholder="sk-..."
+              autoComplete="off"
+              spellCheck={false}
+              required
+            />
+            <button
+              type="button"
+              className="toggle-secret"
+              onClick={onToggleShowApiKey}
+              aria-label={showApiKey ? "隐藏 API 密钥" : "显示 API 密钥"}
+            >
+              {showApiKey ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
+        </div>
+
+        <p className="test-token-tip">连通性测试会发起一次真实请求，会消耗少量模型 Token</p>
+
+        <div className="llm-form-actions">
+          <button
+            type="button"
+            className="secondary-action"
+            disabled={testBusy}
+            onClick={onTest}
+          >
+            {testBusy ? "测试中…" : "测试连接"}
+          </button>
+          <button
+            type="button"
+            className="secondary-action"
+            disabled={testBusy}
+            onClick={onReset}
+          >
+            重置
+          </button>
+          <button type="submit" className="primary-action">
+            {submitLabel}
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
+
 export default function Home() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
@@ -308,6 +621,8 @@ export default function Home() {
   const [onboardingTab, setOnboardingTab] = useState<OnboardingTab>("custom");
   const [customLlm, setCustomLlm] = useState<CustomLlmConfig>(EMPTY_CUSTOM_LLM);
   const [customDraft, setCustomDraft] = useState<CustomLlmConfig>(EMPTY_CUSTOM_LLM);
+  const [savedCustomProfiles, setSavedCustomProfiles] = useState<CustomLlmConfig[]>([]);
+  const [selectedConfigId, setSelectedConfigId] = useState<string>("deepseek");
   const [showApiKey, setShowApiKey] = useState(false);
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<LlmMode>("custom");
@@ -368,12 +683,25 @@ export default function Home() {
       const savedApiToken = localStorage.getItem(API_ACCESS_TOKEN_STORAGE_KEY)?.trim() || "";
       const savedMode = readStoredLlmMode();
       const savedCustom = readStoredCustomLlm();
+      const storedProfiles = readStoredCustomProfiles(savedCustom);
+      const initialDraft = isCustomLlmReady(savedCustom)
+        ? savedCustom
+        : storedProfiles[0] ?? {
+            id: LLM_PRESETS[0].id,
+            baseUrl: LLM_PRESETS[0].baseUrl,
+            apiKey: "",
+            model: LLM_PRESETS[0].model,
+            fullUrl: false,
+            displayName: "",
+          };
 
       if (disposed) return;
       setDeviceId(currentDeviceId);
       setApiAccessToken(savedApiToken);
       setCustomLlm(savedCustom);
-      setCustomDraft(savedCustom);
+      setCustomDraft(initialDraft);
+      setSavedCustomProfiles(storedProfiles);
+      setSelectedConfigId(initialDraft.id || "custom-new");
 
       let config: AppConfig;
       try {
@@ -533,6 +861,7 @@ export default function Home() {
       const response = await fetch("/api/test-llm", {
         method: "POST",
         headers: buildLlmHeaders(targetMode, draft, apiAccessToken, deviceId),
+        body: targetMode === "custom" ? JSON.stringify({ fullUrl: draft.fullUrl }) : undefined,
         cache: "no-store",
       });
       const data = (await response.json()) as { ok?: boolean; error?: string; model?: string; latencyMs?: number };
@@ -551,6 +880,59 @@ export default function Home() {
     }
   }, [apiAccessToken, customDraft, deviceId]);
 
+  const selectPresetConfig = useCallback((presetId: string) => {
+    const preset = LLM_PRESETS.find((item) => item.id === presetId);
+    if (!preset) return;
+    const saved = savedCustomProfiles.find((item) => item.id === preset.id);
+    if (saved) {
+      setCustomDraft(saved);
+    } else {
+      const currentIsSaved = savedCustomProfiles.some((item) => item.id === selectedConfigId);
+      setCustomDraft({
+        id: preset.id,
+        baseUrl: preset.baseUrl,
+        apiKey: currentIsSaved ? "" : customDraft.apiKey,
+        model: preset.model,
+        fullUrl: false,
+        displayName: "",
+      });
+    }
+    setSelectedConfigId(preset.id);
+    setTestResult(null);
+  }, [customDraft.apiKey, savedCustomProfiles, selectedConfigId]);
+
+  const selectSavedCustomProfile = useCallback((profileToLoad: CustomLlmConfig) => {
+    setCustomDraft(profileToLoad);
+    setSelectedConfigId(profileToLoad.id);
+    setTestResult(null);
+  }, []);
+
+  const startNewCustomModel = useCallback(() => {
+    setCustomDraft({ ...EMPTY_CUSTOM_LLM, id: "custom-new" });
+    setSelectedConfigId("custom-new");
+    setTestResult(null);
+  }, []);
+
+  const resetCustomDraft = useCallback(() => {
+    const preset = LLM_PRESETS.find((item) => item.id === selectedConfigId);
+    if (preset) {
+      setCustomDraft({
+        id: preset.id,
+        baseUrl: preset.baseUrl,
+        apiKey: "",
+        model: preset.model,
+        fullUrl: false,
+        displayName: "",
+      });
+    } else {
+      setCustomDraft({
+        ...EMPTY_CUSTOM_LLM,
+        id: selectedConfigId === "custom-new" ? "custom-new" : selectedConfigId,
+      });
+    }
+    setTestResult(null);
+  }, [selectedConfigId]);
+
   const saveCustomConfig = useCallback((event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
     const validationError = validateCustomLlmDraft(customDraft);
@@ -558,29 +940,95 @@ export default function Home() {
       setTestResult({ ok: false, message: validationError });
       return;
     }
+    const targetId =
+      selectedConfigId === "custom-new" || !selectedConfigId
+        ? `custom-${Date.now().toString(36)}`
+        : selectedConfigId;
     const normalized: CustomLlmConfig = {
+      id: targetId,
       baseUrl: customDraft.baseUrl.trim(),
       apiKey: customDraft.apiKey.trim(),
       model: customDraft.model.trim(),
+      fullUrl: Boolean(customDraft.fullUrl),
+      displayName: customDraft.displayName.trim().slice(0, MAX_DISPLAY_NAME_LENGTH),
     };
+    const nextProfiles = [
+      normalized,
+      ...savedCustomProfiles.filter((item) => item.id !== normalized.id),
+    ];
     try {
       localStorage.setItem(CUSTOM_LLM_STORAGE_KEY, JSON.stringify(normalized));
+      localStorage.setItem(CUSTOM_LLM_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
       localStorage.setItem(LLM_MODE_STORAGE_KEY, "custom");
     } catch { /* 浏览器禁用存储时仅保留当前会话 */ }
+    setSavedCustomProfiles(nextProfiles);
     setCustomLlm(normalized);
     setCustomDraft(normalized);
+    setSelectedConfigId(normalized.id);
     setActiveMode("custom");
     setSettingsTab("custom");
     setAppReady(true);
     setTestResult({ ok: true, message: "自定义模型已保存并启用" });
-  }, [customDraft]);
+  }, [customDraft, savedCustomProfiles, selectedConfigId]);
+
+  const removeCustomProfile = useCallback((profileId: string) => {
+    const nextProfiles = savedCustomProfiles.filter((item) => item.id !== profileId);
+    setSavedCustomProfiles(nextProfiles);
+    try {
+      localStorage.setItem(CUSTOM_LLM_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
+    } catch { /* 忽略存储异常 */ }
+
+    if (selectedConfigId === profileId) {
+      startNewCustomModel();
+    }
+
+    if (customLlm.id === profileId) {
+      const fallbackProfile = nextProfiles[0];
+      if (fallbackProfile) {
+        try {
+          localStorage.setItem(CUSTOM_LLM_STORAGE_KEY, JSON.stringify(fallbackProfile));
+        } catch { /* 忽略 */ }
+        setCustomLlm(fallbackProfile);
+        setCustomDraft(fallbackProfile);
+        setSelectedConfigId(fallbackProfile.id);
+        setTestResult({ ok: true, message: `已删除配置，已切换到「${fallbackProfile.displayName || fallbackProfile.model}」` });
+      } else {
+        try { localStorage.removeItem(CUSTOM_LLM_STORAGE_KEY); } catch { /* 忽略 */ }
+        setCustomLlm(EMPTY_CUSTOM_LLM);
+        if (activeMode === "custom") {
+          if (appConfig?.hasServerLlm) {
+            try { localStorage.setItem(LLM_MODE_STORAGE_KEY, "server"); } catch { /* 忽略 */ }
+            setActiveMode("server");
+            setSettingsTab("server");
+            setTestResult({ ok: true, message: "已清除自定义模型，已切换回服务端默认模型" });
+          } else if (licenseReady && apiReady) {
+            try { localStorage.setItem(LLM_MODE_STORAGE_KEY, "license"); } catch { /* 忽略 */ }
+            setActiveMode("license");
+            setSettingsTab("license");
+            setTestResult({ ok: true, message: "已清除自定义模型，已切换为平台激活码模式" });
+          } else {
+            try { localStorage.removeItem(LLM_MODE_STORAGE_KEY); } catch { /* 忽略 */ }
+            setAiSettingsOpen(false);
+            setAppReady(false);
+            setOnboardingTab("custom");
+            setActivationMessage("已清除自定义模型配置，请重新配置后继续使用。");
+          }
+        }
+      }
+    }
+  }, [activeMode, apiReady, appConfig?.hasServerLlm, customLlm.id, licenseReady, savedCustomProfiles, selectedConfigId, startNewCustomModel]);
 
   const clearCustomConfig = useCallback(() => {
+    const nextProfiles = customLlm.id
+      ? savedCustomProfiles.filter((item) => item.id !== customLlm.id)
+      : [];
     try {
       localStorage.removeItem(CUSTOM_LLM_STORAGE_KEY);
+      localStorage.setItem(CUSTOM_LLM_PROFILES_STORAGE_KEY, JSON.stringify(nextProfiles));
     } catch { /* 忽略存储异常 */ }
+    setSavedCustomProfiles(nextProfiles);
     setCustomLlm(EMPTY_CUSTOM_LLM);
-    setCustomDraft(EMPTY_CUSTOM_LLM);
+    startNewCustomModel();
     setTestResult(null);
 
     if (activeMode === "custom") {
@@ -602,7 +1050,7 @@ export default function Home() {
         setActivationMessage("已清除自定义模型配置，请重新配置后继续使用。");
       }
     }
-  }, [activeMode, apiReady, appConfig?.hasServerLlm, licenseReady]);
+  }, [activeMode, apiReady, appConfig?.hasServerLlm, customLlm.id, licenseReady, savedCustomProfiles, startNewCustomModel]);
 
   const clearLicenseCredentials = useCallback(() => {
     try {
@@ -655,10 +1103,26 @@ export default function Home() {
     setProfileOpen(false);
     setFavoritesOpen(false);
     setSettingsTab(activeMode);
-    setCustomDraft(customLlm);
+    if (isCustomLlmReady(customLlm)) {
+      setCustomDraft(customLlm);
+      setSelectedConfigId(customLlm.id || inferConfigId(customLlm));
+    } else if (savedCustomProfiles[0]) {
+      setCustomDraft(savedCustomProfiles[0]);
+      setSelectedConfigId(savedCustomProfiles[0].id);
+    } else {
+      setCustomDraft({
+        id: LLM_PRESETS[0].id,
+        baseUrl: LLM_PRESETS[0].baseUrl,
+        apiKey: "",
+        model: LLM_PRESETS[0].model,
+        fullUrl: false,
+        displayName: "",
+      });
+      setSelectedConfigId(LLM_PRESETS[0].id);
+    }
     setTestResult(null);
     setAiSettingsOpen(true);
-  }, [activeMode, customLlm]);
+  }, [activeMode, customLlm, savedCustomProfiles]);
 
   const renderMarkers = useCallback((items: Company[]) => {
     const map = mapRef.current;
@@ -1184,90 +1648,25 @@ export default function Home() {
 
           {onboardingTab === "custom" ? (
             <div className="custom-onboarding-panel">
-              <div className="preset-row" aria-label="常用接口预设">
-                {LLM_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    className="preset-chip"
-                    onClick={() => {
-                      setCustomDraft((current) => ({
-                        ...current,
-                        baseUrl: preset.baseUrl,
-                        model: preset.model,
-                      }));
-                      setTestResult(null);
-                    }}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-
-              <form className="llm-config-form" onSubmit={saveCustomConfig}>
-                <label>
-                  Base URL
-                  <input
-                    type="url"
-                    value={customDraft.baseUrl}
-                    onChange={(event) => { setCustomDraft((current) => ({ ...current, baseUrl: event.target.value })); setTestResult(null); }}
-                    placeholder="https://api.deepseek.com/v1"
-                    autoComplete="off"
-                    spellCheck={false}
-                    required
-                  />
-                </label>
-
-                <label>
-                  API Key
-                  <div className="password-field">
-                    <input
-                      type={showApiKey ? "text" : "password"}
-                      value={customDraft.apiKey}
-                      onChange={(event) => { setCustomDraft((current) => ({ ...current, apiKey: event.target.value })); setTestResult(null); }}
-                      placeholder="sk-..."
-                      autoComplete="off"
-                      spellCheck={false}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="toggle-secret"
-                      onClick={() => setShowApiKey((prev) => !prev)}
-                      aria-label={showApiKey ? "隐藏 API Key" : "显示 API Key"}
-                    >
-                      {showApiKey ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                </label>
-
-                <label>
-                  Model
-                  <input
-                    type="text"
-                    value={customDraft.model}
-                    onChange={(event) => { setCustomDraft((current) => ({ ...current, model: event.target.value })); setTestResult(null); }}
-                    placeholder="deepseek-chat / gpt-4o-mini / qwen-plus"
-                    autoComplete="off"
-                    spellCheck={false}
-                    required
-                  />
-                </label>
-
-                <div className="llm-form-actions">
-                  <button
-                    type="button"
-                    className="secondary-action"
-                    disabled={testBusy}
-                    onClick={() => void testLlmConnection("custom")}
-                  >
-                    {testBusy ? "测试中…" : "测试连接"}
-                  </button>
-                  <button type="submit" className="primary-action">
-                    保存并进入地图
-                  </button>
-                </div>
-              </form>
+              <CustomLlmFormPanel
+                idPrefix="onboarding"
+                draft={customDraft}
+                selectedConfigId={selectedConfigId}
+                savedProfiles={savedCustomProfiles}
+                activeCustomId={activeMode === "custom" && isCustomLlmReady(customLlm) ? customLlm.id : ""}
+                showApiKey={showApiKey}
+                testBusy={testBusy}
+                submitLabel="保存并使用该模型"
+                onSelectPreset={selectPresetConfig}
+                onSelectSavedProfile={selectSavedCustomProfile}
+                onStartNewCustom={startNewCustomModel}
+                onRemoveProfile={removeCustomProfile}
+                onChangeDraft={(next) => { setCustomDraft(next); setTestResult(null); }}
+                onToggleShowApiKey={() => setShowApiKey((prev) => !prev)}
+                onTest={() => void testLlmConnection("custom")}
+                onReset={resetCustomDraft}
+                onSubmit={saveCustomConfig}
+              />
 
               <p className="config-privacy-tip">配置仅保存在当前浏览器 localStorage，请求通过当前站点服务端转发，不会落盘存储你的密钥。</p>
             </div>
@@ -1314,11 +1713,12 @@ export default function Home() {
     );
   }
 
+  const activeCustomDisplayName = customLlm.displayName.trim() || customLlm.model.trim() || "未命名模型";
   const activeModeLabel =
     activeMode === "server"
       ? "服务端直连"
       : activeMode === "custom"
-        ? `自定义 · ${customLlm.model || "未命名模型"}`
+        ? `自定义 · ${activeCustomDisplayName}`
         : apiUsageMessage || "平台激活码";
 
   return (
@@ -1356,7 +1756,18 @@ export default function Home() {
         <div className="utility-controls">
           <Button size="icon" variant="secondary" onClick={openProfileEditor} aria-label="个人信息" title="个人信息"><UserRound size={18} /></Button>
           <Button size="icon" variant="secondary" onClick={() => { setProfileOpen(false); setAiSettingsOpen(false); setFavoritesOpen(true); }} aria-label={`收藏公司，${favorites.length} 家`} title="收藏公司"><Heart size={18} />{favorites.length > 0 && <span className="favorites-badge">{favorites.length > 99 ? "99+" : favorites.length}</span>}</Button>
-          <Button className="ai-settings-button" variant="secondary" onClick={openAiSettings} aria-label="AI 设置" title="AI 设置"><SlidersHorizontal size={18} /><em className="ai-settings-label">AI 设置</em></Button>
+          <Button
+            className="ai-settings-button"
+            variant="secondary"
+            onClick={openAiSettings}
+            aria-label={`AI 设置（${activeModeLabel}）`}
+            title={`AI 设置 · ${activeModeLabel}`}
+          >
+            <SlidersHorizontal size={18} />
+            <em className="ai-settings-label">
+              {activeMode === "custom" ? activeCustomDisplayName : "AI 设置"}
+            </em>
+          </Button>
         </div>
 
         {error && <div className="error-toast" role="alert">{error}</div>}
@@ -1533,95 +1944,30 @@ export default function Home() {
 
             {settingsTab === "custom" && (
               <div className="settings-section">
-                <div className="preset-row" aria-label="常用接口预设">
-                  {LLM_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      className="preset-chip"
-                      onClick={() => {
-                        setCustomDraft((current) => ({
-                          ...current,
-                          baseUrl: preset.baseUrl,
-                          model: preset.model,
-                        }));
-                        setTestResult(null);
-                      }}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-
-                <form className="llm-config-form" onSubmit={saveCustomConfig}>
-                  <label>
-                    Base URL
-                    <input
-                      type="url"
-                      value={customDraft.baseUrl}
-                      onChange={(event) => { setCustomDraft((current) => ({ ...current, baseUrl: event.target.value })); setTestResult(null); }}
-                      placeholder="https://api.deepseek.com/v1"
-                      autoComplete="off"
-                      spellCheck={false}
-                      required
-                    />
-                  </label>
-
-                  <label>
-                    API Key
-                    <div className="password-field">
-                      <input
-                        type={showApiKey ? "text" : "password"}
-                        value={customDraft.apiKey}
-                        onChange={(event) => { setCustomDraft((current) => ({ ...current, apiKey: event.target.value })); setTestResult(null); }}
-                        placeholder="sk-..."
-                        autoComplete="off"
-                        spellCheck={false}
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="toggle-secret"
-                        onClick={() => setShowApiKey((prev) => !prev)}
-                        aria-label={showApiKey ? "隐藏 API Key" : "显示 API Key"}
-                      >
-                        {showApiKey ? <EyeOff size={15} /> : <Eye size={15} />}
-                      </button>
-                    </div>
-                  </label>
-
-                  <label>
-                    Model
-                    <input
-                      type="text"
-                      value={customDraft.model}
-                      onChange={(event) => { setCustomDraft((current) => ({ ...current, model: event.target.value })); setTestResult(null); }}
-                      placeholder="deepseek-chat / gpt-4o-mini / qwen-plus"
-                      autoComplete="off"
-                      spellCheck={false}
-                      required
-                    />
-                  </label>
-
-                  <div className="llm-form-actions">
-                    <button
-                      type="button"
-                      className="secondary-action"
-                      disabled={testBusy}
-                      onClick={() => void testLlmConnection("custom")}
-                    >
-                      {testBusy ? "测试中…" : "测试连接"}
-                    </button>
-                    <button type="submit" className="primary-action">
-                      保存并启用
-                    </button>
-                  </div>
-                </form>
+                <CustomLlmFormPanel
+                  idPrefix="settings"
+                  draft={customDraft}
+                  selectedConfigId={selectedConfigId}
+                  savedProfiles={savedCustomProfiles}
+                  activeCustomId={activeMode === "custom" && isCustomLlmReady(customLlm) ? customLlm.id : ""}
+                  showApiKey={showApiKey}
+                  testBusy={testBusy}
+                  submitLabel="保存并使用该模型"
+                  onSelectPreset={selectPresetConfig}
+                  onSelectSavedProfile={selectSavedCustomProfile}
+                  onStartNewCustom={startNewCustomModel}
+                  onRemoveProfile={removeCustomProfile}
+                  onChangeDraft={(next) => { setCustomDraft(next); setTestResult(null); }}
+                  onToggleShowApiKey={() => setShowApiKey((prev) => !prev)}
+                  onTest={() => void testLlmConnection("custom")}
+                  onReset={resetCustomDraft}
+                  onSubmit={saveCustomConfig}
+                />
 
                 {isCustomLlmReady(customLlm) && (
                   <button type="button" className="danger-text-button" onClick={clearCustomConfig}>
                     <Trash2 size={14} />
-                    <span>清除已保存的自定义配置</span>
+                    <span>清除当前自定义配置</span>
                   </button>
                 )}
               </div>

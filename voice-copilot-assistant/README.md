@@ -9,7 +9,7 @@
 - **双音频源采集**：支持仅麦克风、仅系统声音（Windows WASAPI 回环），或双路同时采集（优先采纳系统声音并自动增益降噪）。
 - **本地离线语音识别（ASR）**：基于 `faster-whisper` + `webrtcvad`，支持自定义专业术语热词，音频识别全程在本地完成。
 - **双模式 AI 接入**：
-  - **自定义 OpenAI 兼容模型**：支持 DeepSeek、OpenAI、通义千问（Qwen）、Kimi（Moonshot）、硅基流动（SiliconFlow）等任何兼容 `/v1/chat/completions` 的云端服务，内置常用预设与一键「测试连接」。
+  - **自定义 OpenAI 兼容模型**：支持 DeepSeek、OpenAI、通义千问（Qwen）、Kimi（Moonshot）、硅基流动（SiliconFlow）等常用预设，并提供「+ 自定义模型（手动配置）」与「完整 URL」开关，支持任意兼容 `OpenAI Chat Completions` 格式的云端或自定义端点，内置一键「测试连接」与「重置」。
   - **平台激活码模式**：支持通过一次性兑换码接入托管 API 服务，开箱即用，无需本地保存真实模型密钥。
 - **背景预分析与上下文记忆**：支持预先分析个人资料、学习主题或岗位信息，自动提取专有名词热词与结构化参考依据，并在单次会话中保留近期问答上下文。
 - **悬浮隐私显示**：Windows 10 (Build 19041+) / Windows 11 下使用 `SetWindowDisplayAffinity` 捕获排除与文字区域裁剪（fail-closed 保护），支持鼠标穿透与字号、颜色、行宽、位置实时预览调整。
@@ -22,11 +22,13 @@
 适合已有个人云端模型 API Key 的用户：
 
 1. 启动程序后，在引导窗口点击 **「使用自定义 AI 模型（OpenAI 兼容）」**（或进入托盘 `设置...`）。
-2. 在「自定义 OpenAI 兼容模型」模式中填写（以下三项均必填）：
-   - **Base URL**：例如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1`、`https://dashscope.aliyuncs.com/compatible-mode/v1`、`https://api.moonshot.cn/v1`、`https://api.siliconflow.cn/v1`（程序会自动规范化 `/v1` 路径）。
-   - **API Key**：对应云端服务商的 API Key（必填）。
-   - **Model**：例如 `deepseek-chat`、`gpt-4o-mini`、`qwen-plus`、`moonshot-v1-8k`、`Qwen/Qwen2.5-7B-Instruct` 等（支持下拉预设快速填充）。
-3. 可点击 **「测试连接」** 立即验证配置，完成后点击 **「保存」**。
+2. 在「自定义 OpenAI 兼容模型」模式中可从常用预设快速填充（DeepSeek / OpenAI / 通义千问 / Kimi / 硅基流动），或选择 **「+ 自定义模型（手动配置）」** / 点击 **「重置」** 进入纯手动配置：
+   - **API 格式**：只读显示 `OpenAI Chat Completions 格式`。
+   - **自定义请求地址** + **完整 URL 开关**：例如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1`、`https://dashscope.aliyuncs.com/compatible-mode/v1`、`https://api.moonshot.cn/v1`、`https://api.siliconflow.cn/v1`；关闭「完整 URL」时会自动补齐 `/v1/chat/completions`，开启「完整 URL」后则直接按填入的完整 `http://` 或 `https://` 端点地址请求。
+   - **模型 ID**：例如 `deepseek-chat`、`gpt-4o-mini`、`qwen-plus`、`moonshot-v1-8k`、`Qwen/Qwen2.5-7B-Instruct` 等（必填）。
+   - **模型展示名称**：可选，最长 64 字，未填时默认显示模型 ID。
+   - **API 密钥**：对应服务商或自建网关的 API Key（必填，支持显示/隐藏）。
+3. 可点击 **「测试连接」** 验证连通性（会发起一次真实请求，消耗少量模型 Token），确认后点击 **「保存」**。
 
 ### 2. 平台激活码模式（免配置）
 

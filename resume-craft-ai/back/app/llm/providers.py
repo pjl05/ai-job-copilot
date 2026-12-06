@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from urllib.parse import urlparse, urlunparse
 
+import httpx
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 
@@ -27,6 +28,7 @@ class CustomLLMConfig:
     base_url: str
     api_key: str
     model: str
+    full_url: bool = False
 
 
 _request_llm_override: ContextVar[CustomLLMConfig | None] = ContextVar(
@@ -35,13 +37,14 @@ _request_llm_override: ContextVar[CustomLLMConfig | None] = ContextVar(
 )
 
 
-def normalize_llm_base_url(raw_url: str) -> str:
-    """校验并规范化 OpenAI 兼容 Base URL。
+def normalize_llm_base_url(raw_url: str, full_url: bool = False) -> str:
+    """校验并规范化 OpenAI 兼容请求地址。
 
     - 仅允许 http:// 与 https:// 协议且必须包含合法主机名。
-    - 去除首尾空白及末尾多余斜杠，若误贴了 `/chat/completions` 后缀则自动剥离。
-    - 若路径为空（如 `https://api.openai.com`），自动补全 `/v1`；
+    - `full_url=False`（默认）：去除首尾空白及末尾多余斜杠，若误贴了 `/chat/completions` 后缀则自动剥离；
+      若路径为空（如 `https://api.openai.com`），自动补全 `/v1`；
       若已包含自定义版本路径（如 `/v1`、`/compatible-mode/v1`、`/api/paas/v4`），保留原路径。
+    - `full_url=True`：不做 `/v1` 自动补全，也不剥离 `/chat/completions` 或 query 参数，原样保留完整端点。
     """
     raw = (raw_url or "").strip()
     if not raw:
@@ -51,6 +54,9 @@ def normalize_llm_base_url(raw_url: str) -> str:
     scheme = parsed.scheme.lower()
     if scheme not in ("http", "https") or not parsed.netloc or not parsed.hostname:
         raise ValueError("Base URL 必须是合法的 http:// 或 https:// 地址")
+
+    if full_url:
+        return urlunparse((scheme, parsed.netloc, parsed.path, parsed.params, parsed.query, ""))
 
     path = (parsed.path or "").rstrip("/")
     if path.endswith("/chat/completions"):
@@ -65,6 +71,7 @@ def parse_custom_llm_headers(
     base_url: str | None,
     api_key: str | None,
     model: str | None,
+    full_url: bool = False,
 ) -> CustomLLMConfig | None:
     """解析请求头中的自定义模型配置；未启用时返回 None，不合法时抛出 ValueError。"""
     raw_url = (base_url or "").strip()
@@ -76,7 +83,7 @@ def parse_custom_llm_headers(
 
     if not raw_url:
         raise ValueError("使用自定义 AI 模型时必须填写 Base URL")
-    normalized_url = normalize_llm_base_url(raw_url)
+    normalized_url = normalize_llm_base_url(raw_url, full_url=full_url)
 
     if not raw_model:
         raise ValueError("使用自定义 AI 模型时必须填写模型名称（Model）")
@@ -88,6 +95,7 @@ def parse_custom_llm_headers(
         base_url=normalized_url,
         api_key=raw_key,
         model=raw_model,
+        full_url=bool(full_url),
     )
 
 
@@ -130,9 +138,10 @@ def build_chat_openai(
     max_tokens: int,
     timeout: int = 60,
     max_retries: int = 2,
+    full_url: bool = False,
 ) -> ChatOpenAI:
-    """构建 OpenAI 兼容 ChatOpenAI 实例（统一处理 Base URL 规范化与 DeepSeek extra_body）。"""
-    normalized_url = normalize_llm_base_url(base_url)
+    """构建 OpenAI 兼容 ChatOpenAI 实例（统一处理 Base URL / 完整 URL 与 DeepSeek extra_body）。"""
+    normalized_url = normalize_llm_base_url(base_url, full_url=full_url)
     kwargs: dict = {
         "api_key": api_key,
         "base_url": normalized_url,
@@ -142,6 +151,36 @@ def build_chat_openai(
         "timeout": timeout,
         "max_retries": max_retries,
     }
+    if full_url:
+        parsed = urlparse(normalized_url)
+        if parsed.path.endswith("/chat/completions") and not parsed.query and not parsed.params:
+            # 完整 URL 以 /chat/completions 结尾且无 query 时，拆出基址交由 ChatOpenAI 拼接
+            base_path = parsed.path[: -len("/chat/completions")]
+            kwargs["base_url"] = urlunparse((parsed.scheme, parsed.netloc, base_path, "", "", ""))
+        else:
+            # 含 query 参数或任意自定义完整路径：借助 httpx request hook 将请求 URL 精确指向 full_url
+            base_path = (
+                parsed.path[: -len("/chat/completions")]
+                if parsed.path.endswith("/chat/completions")
+                else ""
+            )
+            kwargs["base_url"] = urlunparse((parsed.scheme, parsed.netloc, base_path, "", "", ""))
+            target_httpx_url = httpx.URL(normalized_url)
+
+            async def _rewrite_async_url(request: httpx.Request) -> None:
+                request.url = target_httpx_url
+
+            def _rewrite_sync_url(request: httpx.Request) -> None:
+                request.url = target_httpx_url
+
+            kwargs["http_async_client"] = httpx.AsyncClient(
+                timeout=timeout,
+                event_hooks={"request": [_rewrite_async_url]},
+            )
+            kwargs["http_client"] = httpx.Client(
+                timeout=timeout,
+                event_hooks={"request": [_rewrite_sync_url]},
+            )
     if _should_disable_thinking(model):
         # deepseek-v4-flash 等模型默认开启 thinking 模式，会把输出预算耗在
         # reasoning_content 上导致 content 为空；仅对 deepseek 模型附带此字段，
@@ -157,6 +196,7 @@ def _get_cached_chat_model(
     model: str,
     temperature: float,
     max_tokens: int,
+    full_url: bool = False,
 ) -> ChatOpenAI:
     return build_chat_openai(
         api_key=api_key,
@@ -164,6 +204,7 @@ def _get_cached_chat_model(
         model=model,
         temperature=temperature,
         max_tokens=max_tokens,
+        full_url=full_url,
     )
 
 
@@ -177,6 +218,7 @@ def get_llm() -> BaseChatModel:
             override.model,
             settings.llm_temperature,
             settings.llm_max_tokens,
+            override.full_url,
         )
 
     if not settings.llm_api_key:
@@ -201,6 +243,7 @@ def get_vision_llm() -> BaseChatModel:
             override.model,
             0.2,
             2048,
+            override.full_url,
         )
 
     if not settings.llm_api_key:

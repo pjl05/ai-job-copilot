@@ -71,8 +71,12 @@ axios.interceptors.request.use((config) => {
   // 仅向同源/后端 API 注入自定义 AI 模型请求头，防止密钥外泄到第三方地址
   if (isSameOriginRequest(config.url)) {
     const llmHeaders = getCustomLLMHeaders()
-    for (const [k, v] of Object.entries(llmHeaders)) {
-      config.headers.set(k, v)
+    for (const key of ['X-LLM-Base-URL', 'X-LLM-API-Key', 'X-LLM-Model', 'X-LLM-Full-URL']) {
+      if (llmHeaders[key]) {
+        config.headers.set(key, llmHeaders[key])
+      } else {
+        config.headers.delete(key)
+      }
     }
   }
   return config

@@ -67,11 +67,12 @@ resume-craft-ai/
 | **自定义 AI 模型（BYOK）** | 开源自部署或用户自带云端 API Key | 仍需正常登录鉴权（`get_current_user`）及演示账号/接口限流保护；当请求携带合法 `X-LLM-*` 请求头且后端 `CUSTOM_LLM_EXEMPT_QUOTA=true` 时，豁免平台 AI 调用与功能配额 | **仅保存在用户浏览器 `localStorage`**，不上传服务端入库 |
 
 ### 技术实现机制
-1. **前端注入**：用户在右上角菜单打开 **「AI 模型设置」**，可选择预设（DeepSeek、OpenAI、通义千问 Qwen、Kimi、SiliconFlow）或自定义任意 OpenAI 兼容云端端点，并支持点击 **「测试连接」**（调用 `POST /api/v1/llm/test`）。`Base URL`、`API Key` 与 `Model` 均需填写非空值；启用后，前端同源 `axios` 请求与 `streamSSE` 流式请求会自动注入：
+1. **前端注入**：用户在右上角菜单打开 **「AI 模型设置」**，可选择预设（DeepSeek、OpenAI、通义千问 Qwen、Kimi、硅基流动 SiliconFlow）或点击 **「+ 自定义模型」** 配置任意 OpenAI 兼容端点（支持 `OpenAI Chat Completions 格式`、可选「模型展示名称」以及 **「完整 URL」** 开关——关闭时自动补充 `/v1` 与 `/chat/completions`，开启后按完整请求地址直连），并支持点击 **「测试连接」**（调用 `POST /api/v1/llm/test`）。请求地址、模型 ID 与 API 密钥均需填写非空值；启用后，前端同源 `axios` 请求与 `streamSSE` 流式请求会自动注入：
    - `X-LLM-Base-URL`
    - `X-LLM-API-Key`
    - `X-LLM-Model`
-2. **后端零侵入路由**：`CustomLLMMiddleware` 校验请求头合法性（`Base URL` 必须为 `http://` 或 `https://`，`API Key` 与 `Model` 均不能为空，绝不写入日志）后写入 `contextvars.ContextVar`。`get_llm()` 优先从按 `(api_key, base_url, model)` 缓存的客户端池返回实例，未设置时自动回退系统默认模型。
+   - `X-LLM-Full-URL`（仅当开启「完整 URL」开关时注入 `'true'`）
+2. **后端零侵入路由**：`CustomLLMMiddleware` 校验请求头合法性（请求地址必须为 `http://` 或 `https://`，`API Key` 与 `Model` 均不能为空，绝不写入日志）并解析 `X-LLM-Full-URL` 后写入 `contextvars.ContextVar`。当 `full_url=True` 时，后端不做自动 `/v1` 补全并通过拆分基址/query 或 `httpx` 请求钩子直连目标完整 URL；`get_llm()` 优先从按 `(api_key, base_url, model, full_url)` 缓存的客户端池返回实例，未设置时自动回退系统默认模型。
 3. **非 DeepSeek 模型兼容**：仅当模型名包含 `deepseek` 时才附带 `extra_body={"thinking": {"type": "disabled"}}`，避免 OpenAI / Qwen / Kimi 等主流云端模型上游因非标字段返回 `400`。
 
 ---

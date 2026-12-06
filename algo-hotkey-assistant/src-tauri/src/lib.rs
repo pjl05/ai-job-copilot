@@ -341,6 +341,7 @@ async fn flash_choice_answer<R: Runtime>(
 struct AiRequestTarget<'a> {
     api_key: &'a str,
     base_url: &'a str,
+    full_url: bool,
     model: &'a str,
     proxy_identity: Option<(&'static str, &'a str)>,
 }
@@ -354,6 +355,7 @@ fn resolve_ai_target<'a>(
         AiRequestTarget {
             api_key: &cfg.platform_api_token,
             base_url: platform_base_url,
+            full_url: false,
             model: &channel.model,
             proxy_identity: Some(("algo-assistant", cfg.license_device_id.as_str())),
         }
@@ -367,6 +369,7 @@ fn resolve_ai_target<'a>(
         AiRequestTarget {
             api_key: &cfg.deepseek_api_key,
             base_url: cfg.base_url.trim(),
+            full_url: cfg.custom_full_url,
             model,
             proxy_identity: None,
         }
@@ -426,6 +429,7 @@ async fn handle_choice<R: Runtime>(app: &AppHandle<R>, channel: ChannelConfig) {
         app.state::<reqwest::Client>().inner(),
         target.api_key,
         target.base_url,
+        target.full_url,
         target.model,
         PromptKind::Choice,
         "",
@@ -516,6 +520,7 @@ async fn handle_refine<R: Runtime>(app: &AppHandle<R>, channel: ChannelConfig) {
         app.state::<reqwest::Client>().inner(),
         target.api_key,
         target.base_url,
+        target.full_url,
         target.model,
         channel.prompt_kind,
         &algo_language,
@@ -755,6 +760,8 @@ async fn save_settings(
     api_mode: Option<String>,
     base_url: Option<String>,
     custom_model: Option<String>,
+    custom_full_url: Option<bool>,
+    custom_display_name: Option<String>,
     algo_language: Option<String>,
     algo_segmented: Option<bool>,
     algo_chunk_size: Option<usize>,
@@ -784,11 +791,18 @@ async fn save_settings(
                 return Err("不支持的 AI 调用模式".to_string());
             }
         }
+        if let Some(full_url) = custom_full_url {
+            guard.custom_full_url = full_url;
+        }
         if let Some(url) = base_url {
-            let url = url.trim().trim_end_matches('/').to_string();
+            let url = if guard.custom_full_url {
+                url.trim().to_string()
+            } else {
+                url.trim().trim_end_matches('/').to_string()
+            };
             if !url.is_empty() {
                 if !config::is_valid_http_url(&url) {
-                    return Err("Base URL 必须以 http:// 或 https:// 开头".to_string());
+                    return Err("请求地址必须以 http:// 或 https:// 开头".to_string());
                 }
                 guard.base_url = url;
             }
@@ -798,6 +812,13 @@ async fn save_settings(
             if !model.is_empty() {
                 guard.custom_model = model;
             }
+        }
+        if let Some(display_name) = custom_display_name {
+            let display_name = display_name.trim().to_string();
+            if display_name.chars().count() > 64 {
+                return Err("模型展示名称最多 64 个字符".to_string());
+            }
+            guard.custom_display_name = display_name;
         }
         if let Some(lang) = algo_language {
             let lang = lang.trim().to_string();
@@ -900,6 +921,8 @@ async fn get_settings(app_handle: AppHandle) -> Result<serde_json::Value, String
         "platform_only_mode": config::PLATFORM_ONLY_MODE,
         "base_url": guard.base_url,
         "custom_model": guard.custom_model,
+        "custom_full_url": guard.custom_full_url,
+        "custom_display_name": guard.custom_display_name,
         "algo_language": guard.algo.language,
         "algo_segmented": guard.algo.segmented,
         "algo_chunk_size": guard.algo.chunk_size,

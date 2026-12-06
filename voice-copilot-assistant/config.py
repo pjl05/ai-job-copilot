@@ -16,7 +16,7 @@ PLATFORM_ONLY_MODE = False
 
 # 默认配置（也是"恢复默认"的依据）
 DEFAULT_CONFIG: dict[str, Any] = {
-    "config_version": 10,
+    "config_version": 11,
     "api_key": "",
     "api_mode": "personal",
     "license": {
@@ -27,6 +27,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "custom_llm": {
         "base_url": "https://api.deepseek.com/v1",
         "model": "deepseek-chat",
+        "full_url": False,
+        "display_name": "",
     },
     "asr": {
         "model": "small",
@@ -90,6 +92,17 @@ def normalize_openai_base_url(url: str) -> str:
     else:
         new_path = f'{path}/v1'
     return urlunparse(parsed._replace(path=new_path))
+
+
+def validate_full_endpoint_url(url: str) -> str:
+    """校验并返回完整请求地址（要求以 http:// 或 https:// 开头，不做路径拼接）。"""
+    cleaned = str(url or '').strip()
+    if not cleaned:
+        raise ValueError('请填写自定义请求地址')
+    parsed = urlparse(cleaned)
+    if parsed.scheme.lower() not in ('http', 'https') or not parsed.netloc:
+        raise ValueError('开启“完整 URL”时，请求地址必须以 http:// 或 https:// 开头')
+    return cleaned
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -197,6 +210,17 @@ class Config:
                             DEFAULT_CONFIG['custom_llm']
                         )
                     user_data['config_version'] = 10
+                # v11 为自定义模型新增 full_url 开关与 display_name 展示名称。
+                if user_data.get('config_version', 1) < 11:
+                    custom_llm = user_data.get('custom_llm')
+                    if not isinstance(custom_llm, dict):
+                        user_data['custom_llm'] = copy.deepcopy(
+                            DEFAULT_CONFIG['custom_llm']
+                        )
+                    else:
+                        custom_llm.setdefault('full_url', False)
+                        custom_llm.setdefault('display_name', '')
+                    user_data['config_version'] = 11
                 self._data = _deep_merge(copy.deepcopy(DEFAULT_CONFIG), user_data)
             except Exception as e:
                 print(f'[配置] 读取失败，使用默认配置: {e}')
@@ -246,6 +270,10 @@ class Config:
             return bool(str(self.license.get('api_access_token', '')).strip())
         if not self.custom_base_url or not self.custom_model:
             return False
+        if self.custom_full_url:
+            parsed = urlparse(self.custom_base_url)
+            if parsed.scheme.lower() not in ('http', 'https') or not parsed.netloc:
+                return False
         return bool(self.api_key.strip())
 
     @property
@@ -263,6 +291,17 @@ class Config:
     @property
     def custom_model(self) -> str:
         return str(self.custom_llm.get('model', '')).strip()
+
+    @property
+    def custom_full_url(self) -> bool:
+        val = self.custom_llm.get('full_url', False)
+        if isinstance(val, str):
+            return val.strip().lower() in ('1', 'true', 'yes', 'on')
+        return bool(val)
+
+    @property
+    def custom_display_name(self) -> str:
+        return str(self.custom_llm.get('display_name') or '').strip()[:64]
 
     @property
     def license(self) -> dict:

@@ -287,6 +287,162 @@ class LlmClientRequestTest(unittest.TestCase):
         self.assertEqual(completions.request["model"], "moonshot-v1-8k")
         self.assertNotIn("extra_body", completions.request)
 
+    def test_ensure_client_full_url_mode_updates_signature_and_validates(self):
+        created_calls = []
+
+        def fake_openai(**kwargs):
+            created_calls.append(kwargs)
+            return SimpleNamespace(kwargs=kwargs)
+
+        fake_config = SimpleNamespace(
+            api_mode="personal",
+            api_key="sk-cloud-1",
+            license={},
+            llm={"model": "deepseek-flash", "max_tokens": 180},
+            custom_base_url="https://api.openai.com/v1",
+            custom_model="gpt-4o-mini",
+            custom_full_url=False,
+        )
+        client = LLMClient()
+        with patch.object(llm_client_module, "config", fake_config), patch.object(
+            llm_client_module, "OpenAI", side_effect=fake_openai
+        ):
+            client._ensure_client()
+            sig_base = client._client_signature
+            self.assertFalse(client._use_full_url_http)
+            self.assertEqual(len(created_calls), 1)
+
+            # 切换为完整 URL 模式后，签名包含 custom_full_url 且不走 OpenAI SDK 拼接
+            fake_config.custom_full_url = True
+            fake_config.custom_base_url = "https://proxy.example.com/custom/endpoint"
+            client._ensure_client()
+            sig_full = client._client_signature
+
+            self.assertNotEqual(sig_base, sig_full)
+            self.assertTrue(client._use_full_url_http)
+            self.assertIsNone(client._client)
+            self.assertEqual(
+                client._full_url_endpoint,
+                "https://proxy.example.com/custom/endpoint",
+            )
+            self.assertEqual(len(created_calls), 1)
+
+            # 非 http/https 的完整 URL 应抛出 ValueError
+            fake_config.custom_base_url = "proxy.example.com/custom/endpoint"
+            with self.assertRaises(ValueError):
+                client._ensure_client()
+
+    def test_ask_stream_and_analyze_background_support_full_url(self):
+        sse = (
+            'data: {"choices":[{"delta":{"content":"完整"}}]}\n\n'
+            'data: {"choices":[{"delta":{"content":"地址"}}]}\n\n'
+            'data: [DONE]\n\n'
+        ).encode('utf-8')
+        analysis_json = json.dumps({
+            'choices': [{
+                'message': {
+                    'content': '{"summary":"三年经验","hotwords":["FastAPI"]}'
+                }
+            }]
+        }).encode('utf-8')
+
+        captured_requests = []
+
+        class FakeResponse:
+            headers = {}
+
+            def __init__(self, body: bytes):
+                self._body = body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return self._body
+
+        def fake_urlopen(request, timeout):
+            payload = json.loads(request.data.decode('utf-8'))
+            captured_requests.append((request, payload, timeout))
+            return FakeResponse(sse if payload.get('stream') else analysis_json)
+
+        fake_config = SimpleNamespace(
+            api_mode="personal",
+            api_key="sk-full-url",
+            license={},
+            llm={"model": "deepseek-flash", "max_tokens": 180},
+            custom_base_url="https://gateway.example.com/api/chat?api-version=2",
+            custom_model="custom-llm-id",
+            custom_full_url=True,
+        )
+        client = LLMClient()
+        tokens = []
+        with patch.object(llm_client_module, "config", fake_config), patch(
+            'llm.client.urllib.request.urlopen', side_effect=fake_urlopen
+        ):
+            answer = client.ask_stream("什么是协程", tokens.append)
+            summary, hotwords = client.analyze_background("简历", "岗位")
+
+        self.assertEqual(answer, "完整地址")
+        self.assertEqual(tokens, ["完整", "地址"])
+        self.assertEqual(summary, "三年经验")
+        self.assertEqual(hotwords, ["FastAPI"])
+        self.assertEqual(len(captured_requests), 2)
+        for req, payload, _timeout in captured_requests:
+            self.assertEqual(
+                req.full_url,
+                "https://gateway.example.com/api/chat?api-version=2",
+            )
+            self.assertEqual(req.get_header('Authorization'), 'Bearer sk-full-url')
+            self.assertEqual(payload['model'], 'custom-llm-id')
+            self.assertNotIn('thinking', payload)
+
+    def test_test_connection_supports_full_url(self):
+        with self.assertRaises(ValueError):
+            LLMClient.test_connection(
+                "gateway.example.com/chat", "sk-test", "custom-id", full_url=True
+            )
+
+        body = json.dumps({
+            'choices': [{'message': {'content': 'OK'}}],
+        }).encode('utf-8')
+        captured = {}
+
+        class FakeResponse:
+            headers = {}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return body
+
+        def fake_urlopen(request, timeout):
+            captured['url'] = request.full_url
+            captured['payload'] = json.loads(request.data.decode('utf-8'))
+            captured['auth'] = request.get_header('Authorization')
+            captured['timeout'] = timeout
+            return FakeResponse()
+
+        with patch('llm.client.urllib.request.urlopen', side_effect=fake_urlopen):
+            msg = LLMClient.test_connection(
+                "https://my-host.test/v2/completions",
+                "sk-custom",
+                "custom-id",
+                full_url=True,
+            )
+
+        self.assertEqual(msg, "连接成功（custom-id）")
+        self.assertEqual(captured['url'], "https://my-host.test/v2/completions")
+        self.assertEqual(captured['auth'], "Bearer sk-custom")
+        self.assertEqual(captured['payload']['model'], "custom-id")
+        self.assertEqual(captured['timeout'], 15.0)
+
     def test_self_intro_uses_personalized_structure_and_larger_budget(self):
         completions = FakeCompletions()
         context = InterviewContext()

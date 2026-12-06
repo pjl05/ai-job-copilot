@@ -5,7 +5,7 @@
 ## 核心特性
 
 - **双模式 AI 接入**：
-  - **自定义 OpenAI 兼容模型**：自由填写 `Base URL`、`API Key` 与 `Model` 名称，开箱支持 **DeepSeek / OpenAI / 通义千问 / 硅基流动 / Kimi** 等市场常见云端大模型及任意 OpenAI 兼容接口，**无需激活码即可启动和使用**。
+  - **自定义 OpenAI 兼容模型**：提供 **DeepSeek / OpenAI / 通义千问 / Kimi / 硅基流动** 常用预设及 **`+ 自定义模型`** 表单，支持 **「完整 URL」** 开关、自定义请求地址、模型 ID、可选模型展示名称（最多 64 字）与 API 密钥，开箱兼容任意 OpenAI Chat Completions 接口，**无需激活码即可启动和使用**。
   - **官方激活码（免配置即用）**：输入 `ALGO-...` 激活码后自动开通平台代理访问权限，无需申请第三方 API Key。
 - **三条独立快捷键通道**：
 
@@ -22,10 +22,14 @@
 ### 1. 模式一：自定义 OpenAI 兼容模型（推荐开源用户）
 
 1. 启动程序后，在配置窗口顶部选择 **「自定义模型」**；
-2. 点击常用预设快捷填充（`DeepSeek` / `OpenAI` / `通义千问` / `硅基流动` / `Kimi`）或手动输入：
-   - **Base URL**：例如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1`、`https://dashscope.aliyuncs.com/compatible-mode/v1`、`https://api.siliconflow.cn/v1` 或 `https://api.moonshot.cn/v1`（自动兼容省略 `/v1` 或带尾部 `/` 的写法）；
-   - **API Key**：填入对应云端服务商的 API Key（必填）；
-   - **Model 名称**：如 `deepseek-chat`、`gpt-4o-mini`、`qwen-plus`、`deepseek-ai/DeepSeek-V3`、`moonshot-v1-8k` 等；
+2. 点击常用预设快捷填充（`DeepSeek` / `OpenAI` / `通义千问` / `Kimi` / `硅基流动`），或点击 **`+ 自定义模型`** 清空并填写自定义接口：
+   - **`* API 格式`**：固定为 `OpenAI Chat Completions 格式`；
+   - **`* 自定义请求地址`** 与右侧 **「完整 URL」** 开关：
+     - 关闭 **「完整 URL」**（默认）：填入服务商基础地址（如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1`、`https://dashscope.aliyuncs.com/compatible-mode/v1`、`https://api.moonshot.cn/v1`、`https://api.siliconflow.cn/v1`），程序会自动补充 `/v1/chat/completions` 或 `/chat/completions`；
+     - 开启 **「完整 URL」**：直接按输入的原始完整地址发起请求（如自建网关、带路径或查询参数的完整端点），不再追加 `/v1` 或 `/chat/completions`；
+   - **`* 模型 ID`**：如 `deepseek-chat`、`gpt-4o-mini`、`qwen-plus`、`moonshot-v1-8k`、`deepseek-ai/DeepSeek-V3` 等；
+   - **`模型展示名称`（可选）**：最多 64 个字符（带 `0/64` 计数），留空时默认显示模型 ID；
+   - **`* API 密钥`**：填入对应服务商的 API 密钥（支持点击显示/隐藏）；如需重新填写，可点击表单右下角 **「重置」** 按钮；
 3. 选择算法题默认编程语言（默认 `Java`，支持 `Python` / `C++` / `Go` / `Rust` / `TypeScript` 等预设及自定义输入）；
 4. 点击 **「保存并启动」**，窗口隐藏到系统托盘，即可使用快捷键。
 
@@ -103,6 +107,8 @@ algo-hotkey-assistant/
   "deepseek_api_key": "sk-...",
   "base_url": "https://api.deepseek.com/v1",
   "custom_model": "deepseek-chat",
+  "custom_full_url": false,
+  "custom_display_name": "",
   "api_mode": "personal",
   "algo": {
     "hotkey": "CommandOrControl+Q",

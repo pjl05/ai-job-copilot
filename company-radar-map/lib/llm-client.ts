@@ -12,6 +12,7 @@ export type LlmChatPayload = {
   temperature?: number;
   max_tokens?: number;
   requireJson?: boolean;
+  fullUrl?: boolean;
 };
 
 export type LlmChatResult = {
@@ -32,7 +33,7 @@ export function hasServerLlmConfigured(): boolean {
   return Boolean(process.env.OPENAI_API_KEY?.trim() || process.env.CUSTOM_LLM_API_KEY?.trim());
 }
 
-export function normalizeChatCompletionsUrl(rawUrl: string): string {
+export function normalizeChatCompletionsUrl(rawUrl: string, fullUrl = false): string {
   const value = rawUrl.trim();
   if (!value) {
     throw new LlmConfigError("请填写自定义接口地址（Base URL）。", 400);
@@ -48,6 +49,9 @@ export function normalizeChatCompletionsUrl(rawUrl: string): string {
   }
   if (parsed.username || parsed.password) {
     throw new LlmConfigError("Base URL 不能包含用户名或密码。", 400);
+  }
+  if (fullUrl) {
+    return value;
   }
   const normalized = parsed.toString().replace(/\/+$/, "");
   if (normalized.endsWith("/chat/completions")) {
@@ -147,10 +151,12 @@ type OpenAICompatConfig = {
   model: string;
 };
 
-function resolveCustomHeaders(request: Request): OpenAICompatConfig {
+function resolveCustomHeaders(request: Request, fullUrlOverride?: boolean): OpenAICompatConfig {
   const baseUrl = request.headers.get("x-llm-base-url")?.trim() || "";
   const apiKey = request.headers.get("x-llm-api-key")?.trim() || "";
   const model = request.headers.get("x-llm-model")?.trim() || "";
+  const headerFullUrl = request.headers.get("x-llm-full-url")?.trim().toLowerCase() === "true";
+  const fullUrl = typeof fullUrlOverride === "boolean" ? fullUrlOverride : headerFullUrl;
   if (!baseUrl) {
     throw new LlmConfigError("请填写自定义接口地址（Base URL）。", 400);
   }
@@ -160,7 +166,7 @@ function resolveCustomHeaders(request: Request): OpenAICompatConfig {
   if (!model) {
     throw new LlmConfigError("请填写自定义模型名称（Model）。", 400);
   }
-  return { baseUrl: normalizeChatCompletionsUrl(baseUrl), apiKey, model };
+  return { baseUrl: normalizeChatCompletionsUrl(baseUrl, fullUrl), apiKey, model };
 }
 
 function resolveServerEnvConfig(): OpenAICompatConfig {
@@ -202,7 +208,7 @@ export async function callCustomOrServerChat(
 
   let config: OpenAICompatConfig;
   try {
-    config = useCustom ? resolveCustomHeaders(request) : resolveServerEnvConfig();
+    config = useCustom ? resolveCustomHeaders(request, payload.fullUrl) : resolveServerEnvConfig();
   } catch (error) {
     if (error instanceof LlmConfigError) {
       return {

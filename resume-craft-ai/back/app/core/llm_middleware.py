@@ -1,6 +1,6 @@
 """Custom LLM request-header middleware (pure ASGI).
 
-从请求头读取 `X-LLM-Base-URL`、`X-LLM-API-Key`、`X-LLM-Model`，
+从请求头读取 `X-LLM-Base-URL`、`X-LLM-API-Key`、`X-LLM-Model`、`X-LLM-Full-URL`，
 校验合法性后写入 `providers._request_llm_override` ContextVar，并在请求结束时重置。
 严禁在任何日志中输出 `X-LLM-API-Key`。
 """
@@ -20,6 +20,7 @@ logger = get_logger(__name__)
 _HEADER_BASE_URL = b"x-llm-base-url"
 _HEADER_API_KEY = b"x-llm-api-key"
 _HEADER_MODEL = b"x-llm-model"
+_HEADER_FULL_URL = b"x-llm-full-url"
 
 
 class CustomLLMMiddleware:
@@ -36,6 +37,7 @@ class CustomLLMMiddleware:
         base_url: str | None = None
         api_key: str | None = None
         model: str | None = None
+        full_url = False
 
         for key, value in scope.get("headers", []):
             key_lower = key.lower()
@@ -45,9 +47,17 @@ class CustomLLMMiddleware:
                 api_key = value.decode("utf-8", errors="ignore")
             elif key_lower == _HEADER_MODEL:
                 model = value.decode("utf-8", errors="ignore")
+            elif key_lower == _HEADER_FULL_URL:
+                full_url_raw = value.decode("utf-8", errors="ignore").strip().lower()
+                full_url = full_url_raw in ("true", "1")
 
         try:
-            config = parse_custom_llm_headers(base_url, api_key, model)
+            config = parse_custom_llm_headers(
+                base_url,
+                api_key,
+                model,
+                full_url=full_url,
+            )
         except ValueError as exc:
             # 绝不记录 api_key 原文
             logger.warning("invalid_custom_llm_headers", error=str(exc))

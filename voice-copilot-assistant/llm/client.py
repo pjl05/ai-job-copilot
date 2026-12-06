@@ -10,7 +10,7 @@ import zlib
 from typing import Callable
 from openai import OpenAI
 
-from config import config, normalize_openai_base_url
+from config import config, normalize_openai_base_url, validate_full_endpoint_url
 from core.interview_context import InterviewContext
 from licensing import PRODUCT_ID, ensure_device_id, server_url
 
@@ -91,6 +91,10 @@ class LLMClient:
         self._client = None
         self._client_signature = None
         self._use_platform_http = False
+        self._use_full_url_http = False
+        self._full_url_endpoint = ''
+        self._full_url_api_key = ''
+        self._full_url_model = ''
         self._interview_context = interview_context or InterviewContext()
         self._request_lock = threading.Lock()
         self.last_status = 'idle'
@@ -101,10 +105,11 @@ class LLMClient:
         return config.custom_model or str(config.llm.get('model', 'deepseek-chat')).strip()
 
     @staticmethod
-    def _should_send_non_thinking_options(model: str) -> bool:
+    def _should_send_non_thinking_options(model: str, api_mode: str | None = None) -> bool:
         # 仅在平台模式或明确使用 deepseek-flash 时附带关闭思考参数，避免通用
         # OpenAI 兼容服务因未知 extra_body 字段返回 HTTP 400。
-        return config.api_mode == 'platform' or model.strip() == 'deepseek-flash'
+        mode = config.api_mode if api_mode is None else api_mode
+        return mode == 'platform' or model.strip() == 'deepseek-flash'
 
     def _openai_create_kwargs(
         self,
@@ -124,17 +129,44 @@ class LLMClient:
         return kwargs
 
     @staticmethod
-    def test_connection(base_url: str, api_key: str, model: str) -> str:
+    def test_connection(
+        base_url: str,
+        api_key: str,
+        model: str,
+        full_url: bool = False,
+    ) -> str:
         """发送极简请求验证自定义 OpenAI 兼容配置是否可用。"""
         raw_base_url = base_url.strip()
         model_name = model.strip()
         raw_key = api_key.strip()
         if not raw_base_url:
-            raise ValueError('请填写 Base URL')
+            raise ValueError('请填写自定义请求地址' if full_url else '请填写 Base URL')
         if not raw_key:
             raise ValueError('请填写 API Key')
         if not model_name:
-            raise ValueError('请填写 Model 名称')
+            raise ValueError('请填写模型 ID')
+
+        if full_url:
+            endpoint_url = validate_full_endpoint_url(raw_base_url)
+            extra_payload = (
+                NON_THINKING_OPTIONS
+                if LLMClient._should_send_non_thinking_options(
+                    model_name, api_mode='personal'
+                )
+                else None
+            )
+            LLMClient._http_chat_completion(
+                url=endpoint_url,
+                api_key=raw_key,
+                model=model_name,
+                messages=[{'role': 'user', 'content': 'Hi'}],
+                max_tokens=8,
+                stream=False,
+                extra_payload=extra_payload,
+                timeout=15.0,
+                service_label='自定义 AI 服务',
+            )
+            return f'连接成功（{model_name}）'
 
         normalized_url = normalize_openai_base_url(raw_base_url)
 
@@ -159,7 +191,7 @@ class LLMClient:
             api_key = str(config.license.get('api_access_token', '')).strip()
             base_url = server_url() + '/api/v1/llm'
             model = self._active_model()
-            signature = (config.api_mode, api_key, base_url, model)
+            signature = (config.api_mode, api_key, base_url, model, False)
             # 平台网关曾出现 gzip 响应未携带正确 Content-Encoding 的情况。
             # OpenAI SDK 会把压缩字节直接交给 SSE UTF-8 解码器，最终报
             # "0x8b invalid start byte"。平台请求改走下面可识别 gzip 魔数的
@@ -167,15 +199,30 @@ class LLMClient:
             self._client = None
             self._client_signature = signature
             self._use_platform_http = True
+            self._use_full_url_http = False
             return
 
-        base_url = normalize_openai_base_url(config.custom_base_url)
+        full_url = bool(getattr(config, 'custom_full_url', False))
         model = self._active_model()
         api_key = config.api_key.strip()
         if not api_key:
             raise ValueError('请先填写 API Key')
+
+        if full_url:
+            endpoint_url = validate_full_endpoint_url(config.custom_base_url)
+            signature = (config.api_mode, api_key, endpoint_url, model, True)
+            self._client = None
+            self._client_signature = signature
+            self._use_platform_http = False
+            self._use_full_url_http = True
+            self._full_url_endpoint = endpoint_url
+            self._full_url_api_key = api_key
+            self._full_url_model = model
+            return
+
+        base_url = normalize_openai_base_url(config.custom_base_url)
         default_headers = {'Accept-Encoding': 'identity'}
-        signature = (config.api_mode, api_key, base_url, model)
+        signature = (config.api_mode, api_key, base_url, model, False)
         if self._client is None or self._client_signature != signature:
             client_options = {'api_key': api_key, 'base_url': base_url}
             if default_headers:
@@ -183,10 +230,15 @@ class LLMClient:
             self._client = OpenAI(**client_options)
             self._client_signature = signature
         self._use_platform_http = False
+        self._use_full_url_http = False
 
     @staticmethod
-    def _decode_platform_body(raw: bytes, content_encoding: str = '') -> str:
-        """解码平台响应，并兼容代理遗漏 Content-Encoding 的 gzip 数据。"""
+    def _decode_platform_body(
+        raw: bytes,
+        content_encoding: str = '',
+        service_label: str = '平台 AI',
+    ) -> str:
+        """解码响应内容，并兼容代理遗漏 Content-Encoding 的 gzip 数据。"""
         encoding = (content_encoding or '').lower()
         try:
             if raw.startswith(b'\x1f\x8b') or 'gzip' in encoding:
@@ -198,10 +250,14 @@ class LLMClient:
                     raw = zlib.decompress(raw, -zlib.MAX_WBITS)
             return raw.decode('utf-8-sig')
         except (OSError, EOFError, zlib.error, UnicodeDecodeError) as exc:
-            raise RuntimeError(f'平台 AI 响应解码失败: {exc}') from exc
+            raise RuntimeError(f'{service_label}响应解码失败: {exc}') from exc
 
     @staticmethod
-    def _error_detail(text: str, status_code: int) -> str:
+    def _error_detail(
+        text: str,
+        status_code: int,
+        service_label: str = '平台 AI 服务',
+    ) -> str:
         try:
             value = json.loads(text)
             detail = value.get('detail')
@@ -211,59 +267,73 @@ class LLMClient:
                 return str(detail)
         except (TypeError, ValueError):
             pass
-        return f'平台 AI 服务请求失败（HTTP {status_code}）'
+        return f'{service_label}请求失败（HTTP {status_code}）'
 
-    def _platform_completion(
-        self,
+    @classmethod
+    def _http_chat_completion(
+        cls,
+        url: str,
+        api_key: str,
+        model: str,
         messages: list[dict],
         max_tokens: int,
-        stream: bool,
+        stream: bool = False,
         on_token: Callable[[str], None] | None = None,
+        extra_headers: dict[str, str] | None = None,
+        extra_payload: dict | None = None,
+        timeout: float = 60.0,
+        service_label: str = 'AI 服务',
     ) -> str:
-        """调用 OpenAI 兼容的平台网关，可靠处理压缩或 SSE 响应。"""
-        payload = {
-            'model': config.llm['model'],
+        """向完整 Chat Completions 端点发送 HTTP 请求，可靠处理压缩与 SSE 响应。"""
+        payload: dict = {
+            'model': model,
             'messages': messages,
             'max_tokens': max_tokens,
             'stream': stream,
-            **NON_THINKING_OPTIONS,
         }
+        if extra_payload:
+            payload.update(extra_payload)
+
+        headers = {
+            'Authorization': f'Bearer {api_key}',
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream' if stream else 'application/json',
+            # 阻止常规服务器压缩；下面仍会兜底识别错误标记的 gzip。
+            'Accept-Encoding': 'identity',
+        }
+        if extra_headers:
+            headers.update(extra_headers)
+
         request = urllib.request.Request(
-            server_url() + '/api/v1/llm/chat/completions',
+            url,
             data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
-            headers={
-                'Authorization': (
-                    'Bearer '
-                    + str(config.license.get('api_access_token', '')).strip()
-                ),
-                'Content-Type': 'application/json',
-                'Accept': 'text/event-stream' if stream else 'application/json',
-                # 阻止常规服务器压缩；下面仍会兜底识别错误标记的 gzip。
-                'Accept-Encoding': 'identity',
-                'X-Product': PRODUCT_ID,
-                'X-Device-ID': ensure_device_id(),
-            },
+            headers=headers,
             method='POST',
         )
+        decode_label = service_label[:-2] if service_label.endswith('服务') else service_label
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 raw = response.read()
-                text = self._decode_platform_body(
+                text = cls._decode_platform_body(
                     raw,
                     response.headers.get('Content-Encoding', ''),
+                    service_label=decode_label,
                 )
         except urllib.error.HTTPError as exc:
             raw = exc.read()
             try:
-                text = self._decode_platform_body(
+                text = cls._decode_platform_body(
                     raw,
                     exc.headers.get('Content-Encoding', ''),
+                    service_label=decode_label,
                 )
             except RuntimeError:
                 text = ''
-            raise RuntimeError(self._error_detail(text, exc.code)) from exc
+            raise RuntimeError(
+                cls._error_detail(text, exc.code, service_label=service_label)
+            ) from exc
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise RuntimeError(f'无法连接平台 AI 服务: {exc}') from exc
+            raise RuntimeError(f'无法连接{service_label}: {exc}') from exc
 
         if stream:
             parts: list[str] = []
@@ -289,12 +359,42 @@ class LLMClient:
         # 同时兼容非流式请求，以及网关忽略 stream=true 返回普通 JSON。
         try:
             value = json.loads(text)
-            content = value['choices'][0]['message'].get('content') or ''
+            choices = value['choices']
+            if not isinstance(choices, list) or not choices:
+                raise RuntimeError(f'{service_label}未返回有效 choices')
+            content = choices[0]['message'].get('content') or ''
+        except RuntimeError:
+            raise
         except (KeyError, IndexError, TypeError, ValueError) as exc:
-            raise RuntimeError('平台 AI 服务返回了无法识别的数据') from exc
+            raise RuntimeError(f'{service_label}返回了无法识别的数据') from exc
         if stream and content and on_token is not None:
             on_token(content)
         return content
+
+    def _platform_completion(
+        self,
+        messages: list[dict],
+        max_tokens: int,
+        stream: bool,
+        on_token: Callable[[str], None] | None = None,
+    ) -> str:
+        """调用 OpenAI 兼容的平台网关，可靠处理压缩或 SSE 响应。"""
+        return self._http_chat_completion(
+            url=server_url() + '/api/v1/llm/chat/completions',
+            api_key=str(config.license.get('api_access_token', '')).strip(),
+            model=config.llm['model'],
+            messages=messages,
+            max_tokens=max_tokens,
+            stream=stream,
+            on_token=on_token,
+            extra_headers={
+                'X-Product': PRODUCT_ID,
+                'X-Device-ID': ensure_device_id(),
+            },
+            extra_payload=NON_THINKING_OPTIONS,
+            timeout=60.0,
+            service_label='平台 AI 服务',
+        )
 
     def ask_stream(self, question: str, on_token: Callable[[str], None]) -> str | None:
         """流式发送问题到 LLM，逐 token 回调。返回完整回答文本；无内容返回 None。"""
@@ -346,6 +446,23 @@ class LLMClient:
                         max_tokens,
                         stream=True,
                         on_token=on_token,
+                    )
+                elif self._use_full_url_http:
+                    extra_payload = (
+                        NON_THINKING_OPTIONS
+                        if self._should_send_non_thinking_options(self._full_url_model)
+                        else None
+                    )
+                    full_text = self._http_chat_completion(
+                        url=self._full_url_endpoint,
+                        api_key=self._full_url_api_key,
+                        model=self._full_url_model,
+                        messages=messages,
+                        max_tokens=max_tokens,
+                        stream=True,
+                        on_token=on_token,
+                        extra_payload=extra_payload,
+                        service_label='自定义 AI 服务',
                     )
                 else:
                     stream = self._client.chat.completions.create(
@@ -420,6 +537,22 @@ class LLMClient:
                     messages,
                     BACKGROUND_ANALYSIS_MAX_TOKENS,
                     stream=False,
+                )
+            elif self._use_full_url_http:
+                extra_payload = (
+                    NON_THINKING_OPTIONS
+                    if self._should_send_non_thinking_options(self._full_url_model)
+                    else None
+                )
+                content = self._http_chat_completion(
+                    url=self._full_url_endpoint,
+                    api_key=self._full_url_api_key,
+                    model=self._full_url_model,
+                    messages=messages,
+                    max_tokens=BACKGROUND_ANALYSIS_MAX_TOKENS,
+                    stream=False,
+                    extra_payload=extra_payload,
+                    service_label='自定义 AI 服务',
                 )
             else:
                 response = self._client.chat.completions.create(

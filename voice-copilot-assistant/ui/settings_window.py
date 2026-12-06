@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QColorDialog, QScrollArea, QWidget, QFrame, QApplication,
 )
 
-from config import config
+from config import config, validate_full_endpoint_url
 
 PREVIEW_TEXT = (
     '我会先明确业务目标和当前瓶颈，再结合数据选择合适的解决方案。'
@@ -47,6 +47,7 @@ CUSTOM_MODEL_PRESETS = [
         'https://api.siliconflow.cn/v1',
         'Qwen/Qwen2.5-7B-Instruct',
     ),
+    ('+ 自定义模型（手动配置）', '', ''),
 ]
 
 
@@ -291,12 +292,41 @@ class SettingsWindow(QDialog):
             self.preset_combo.addItem(label)
         custom_form.addRow('常用预设：', self.preset_combo)
 
+        self.api_format_edit = QLineEdit('OpenAI Chat Completions 格式', self.custom_panel)
+        self.api_format_edit.setReadOnly(True)
+        self.api_format_edit.setStyleSheet('background-color: #f3f4f6; color: #4b5563;')
+        custom_form.addRow('API 格式：', self.api_format_edit)
+
         self.base_url_edit = QLineEdit(self.custom_panel)
         self.base_url_edit.setPlaceholderText('https://api.deepseek.com/v1')
-        custom_form.addRow('Base URL：', self.base_url_edit)
+        self.full_url_cb = QCheckBox('完整 URL', self.custom_panel)
+        url_row = QHBoxLayout()
+        url_row.setContentsMargins(0, 0, 0, 0)
+        url_row.addWidget(self.base_url_edit, 1)
+        url_row.addWidget(self.full_url_cb)
+        self.base_url_widget = QWidget(self.custom_panel)
+        self.base_url_widget.setLayout(url_row)
+        custom_form.addRow('自定义请求地址：', self.base_url_widget)
+
+        full_url_hint = QLabel(
+            '关闭时自动补充 /v1/chat/completions，开启后按完整地址请求（需以 http:// 或 https:// 开头）。',
+            self.custom_panel,
+        )
+        full_url_hint.setStyleSheet('color: #888; font-size: 12px;')
+        full_url_hint.setWordWrap(True)
+        custom_form.addRow('', full_url_hint)
+
+        self.model_edit = QLineEdit(self.custom_panel)
+        self.model_edit.setPlaceholderText('deepseek-chat')
+        custom_form.addRow('模型 ID：', self.model_edit)
+
+        self.display_name_edit = QLineEdit(self.custom_panel)
+        self.display_name_edit.setMaxLength(64)
+        self.display_name_edit.setPlaceholderText('可选，最长 64 字，未填默认显示模型 ID')
+        custom_form.addRow('模型展示名称：', self.display_name_edit)
 
         self.api_key_edit = QLineEdit(self.custom_panel)
-        self.api_key_edit.setPlaceholderText('请输入 API Key（sk-...）')
+        self.api_key_edit.setPlaceholderText('请输入 API 密钥（sk-...）')
         self.api_key_edit.setEchoMode(QLineEdit.EchoMode.Password)
         self.show_key_cb = QCheckBox('显示', self.custom_panel)
         self.show_key_cb.toggled.connect(self._toggle_key_visible)
@@ -306,26 +336,24 @@ class SettingsWindow(QDialog):
         key_row.addWidget(self.show_key_cb)
         self.api_key_widget = QWidget(self.custom_panel)
         self.api_key_widget.setLayout(key_row)
-        custom_form.addRow('API Key：', self.api_key_widget)
-
-        self.model_edit = QLineEdit(self.custom_panel)
-        self.model_edit.setPlaceholderText('deepseek-chat')
-        custom_form.addRow('Model：', self.model_edit)
+        custom_form.addRow('API 密钥：', self.api_key_widget)
 
         test_row_widget = QWidget(self.custom_panel)
         test_row = QHBoxLayout(test_row_widget)
         test_row.setContentsMargins(0, 0, 0, 0)
         self.test_conn_btn = QPushButton('测试连接', self.custom_panel)
+        self.reset_custom_btn = QPushButton('重置', self.custom_panel)
         self.custom_status_label = QLabel(self.custom_panel)
         self.custom_status_label.setStyleSheet('color: #666; font-size: 12px;')
         self.custom_status_label.setWordWrap(True)
         test_row.addWidget(self.test_conn_btn)
+        test_row.addWidget(self.reset_custom_btn)
         test_row.addWidget(self.custom_status_label, 1)
         custom_form.addRow('连接验证：', test_row_widget)
 
         custom_hint = QLabel(
-            '支持 DeepSeek / OpenAI / 通义千问 Qwen / Kimi / 硅基流动等兼容 '
-            '/v1/chat/completions 的云端服务；Base URL、API Key 与 Model 均必填。'
+            '连通性测试会发起一次真实请求，会消耗少量模型 Token；支持常用预设或自定义 OpenAI 兼容端点。',
+            self.custom_panel,
         )
         custom_hint.setStyleSheet('color: #888; font-size: 12px;')
         custom_hint.setWordWrap(True)
@@ -362,7 +390,13 @@ class SettingsWindow(QDialog):
 
         self.api_mode_combo.currentIndexChanged.connect(self._sync_api_mode)
         self.preset_combo.currentIndexChanged.connect(self._apply_preset)
+        self.full_url_cb.toggled.connect(self._on_full_url_toggled)
+        self.base_url_edit.textEdited.connect(self._on_custom_fields_edited)
+        self.model_edit.textEdited.connect(self._on_custom_fields_edited)
+        self.display_name_edit.textEdited.connect(self._on_custom_meta_edited)
+        self.api_key_edit.textEdited.connect(self._on_custom_meta_edited)
         self.test_conn_btn.clicked.connect(self._test_custom_connection)
+        self.reset_custom_btn.clicked.connect(self._reset_custom_model)
         self.platform_activate_btn.clicked.connect(self._activate_platform_api)
         self.platform_quota_btn.clicked.connect(self._refresh_platform_quota)
 
@@ -475,7 +509,6 @@ class SettingsWindow(QDialog):
         self.common_style_btn.clicked.connect(self._apply_common_transparent_style)
         self.cancel_btn.clicked.connect(self.reject)
         self.save_btn.clicked.connect(self._save)
-        self.api_key_edit.textChanged.connect(lambda _: None)
 
     # ---------- 数据与控件同步 ----------
 
@@ -484,9 +517,12 @@ class SettingsWindow(QDialog):
         target_mode = self._initial_api_mode or config.api_mode
         self.api_mode_combo.setCurrentIndex(1 if target_mode == 'platform' else 0)
         self.base_url_edit.setText(config.custom_base_url)
+        self.full_url_cb.setChecked(config.custom_full_url)
+        self._update_full_url_placeholder(config.custom_full_url)
         self.api_key_edit.setText(config.api_key)
         self.model_edit.setText(config.custom_model)
-        self.preset_combo.setCurrentIndex(0)
+        self.display_name_edit.setText(config.custom_display_name)
+        self._sync_preset_combo_from_fields()
         self.custom_status_label.setText('')
 
         has_platform_token = bool(str(config.license.get('api_access_token', '')).strip())
@@ -521,6 +557,8 @@ class SettingsWindow(QDialog):
         config._data['api_key'] = self.api_key_edit.text().strip()
         config.custom_llm['base_url'] = self.base_url_edit.text().strip()
         config.custom_llm['model'] = self.model_edit.text().strip()
+        config.custom_llm['full_url'] = bool(self.full_url_cb.isChecked())
+        config.custom_llm['display_name'] = self.display_name_edit.text().strip()[:64]
         sources = ['both', 'mic', 'loopback']
         config._data['audio_sources'] = sources[self.audio_source_combo.currentIndex()]
         op = config.overlay
@@ -599,22 +637,102 @@ class SettingsWindow(QDialog):
         self.custom_panel.setEnabled(not platform)
         self.platform_panel.setEnabled(platform)
 
+    @staticmethod
+    def _manual_preset_index() -> int:
+        return len(CUSTOM_MODEL_PRESETS) - 1
+
+    def _matched_preset_index(self) -> int:
+        if self.full_url_cb.isChecked():
+            return self._manual_preset_index()
+        url = self.base_url_edit.text().strip()
+        model = self.model_edit.text().strip()
+        if not url and not model:
+            return self._manual_preset_index()
+        for idx, (_label, preset_url, preset_model) in enumerate(CUSTOM_MODEL_PRESETS):
+            if idx > 0 and preset_url and url == preset_url and model == preset_model:
+                return idx
+        return self._manual_preset_index()
+
+    def _sync_preset_combo_from_fields(self):
+        self.preset_combo.blockSignals(True)
+        self.preset_combo.setCurrentIndex(self._matched_preset_index())
+        self.preset_combo.blockSignals(False)
+
+    def _update_full_url_placeholder(self, checked: bool):
+        self.base_url_edit.setPlaceholderText(
+            'https://api.example.com/v1/chat/completions'
+            if checked
+            else 'https://api.deepseek.com/v1'
+        )
+
+    def _on_full_url_toggled(self, checked: bool):
+        if self._building:
+            return
+        self._update_full_url_placeholder(checked)
+        self._sync_preset_combo_from_fields()
+        self._collect_to_config()
+
+    def _on_custom_fields_edited(self, _text: str = ''):
+        if self._building:
+            return
+        self._sync_preset_combo_from_fields()
+        self._collect_to_config()
+
+    def _on_custom_meta_edited(self, _text: str = ''):
+        if self._building:
+            return
+        self._collect_to_config()
+
     def _apply_preset(self, index: int):
         if self._building or index <= 0 or index >= len(CUSTOM_MODEL_PRESETS):
             return
         _label, preset_url, preset_model = CUSTOM_MODEL_PRESETS[index]
+        self._building = True
+        if not preset_url and not preset_model:
+            self.base_url_edit.clear()
+            self.model_edit.clear()
+            self.display_name_edit.clear()
+            self.full_url_cb.setChecked(False)
+            self._update_full_url_placeholder(False)
+            self._building = False
+            self.custom_status_label.setStyleSheet('color: #666; font-size: 12px;')
+            self.custom_status_label.setText(
+                '已进入纯手动配置，请填写请求地址、模型 ID 与 API 密钥。'
+            )
+            self._collect_to_config()
+            return
+
         self.base_url_edit.setText(preset_url)
         self.model_edit.setText(preset_model)
+        self.full_url_cb.setChecked(False)
+        self._update_full_url_placeholder(False)
+        self._building = False
         self.custom_status_label.setStyleSheet('color: #666; font-size: 12px;')
-        self.custom_status_label.setText('已填充预设，请填写 API Key 后点击“测试连接”。')
+        self.custom_status_label.setText('已填充预设，请填写 API 密钥后点击“测试连接”。')
+        self._collect_to_config()
+
+    def _reset_custom_model(self):
+        self._building = True
+        self.base_url_edit.clear()
+        self.model_edit.clear()
+        self.display_name_edit.clear()
+        self.api_key_edit.clear()
+        self.full_url_cb.setChecked(False)
+        self._update_full_url_placeholder(False)
         self.preset_combo.blockSignals(True)
-        self.preset_combo.setCurrentIndex(0)
+        self.preset_combo.setCurrentIndex(self._manual_preset_index())
         self.preset_combo.blockSignals(False)
+        self._building = False
+        self.custom_status_label.setStyleSheet('color: #666; font-size: 12px;')
+        self.custom_status_label.setText('已重置为纯手动配置，请填写模型信息。')
+        self._collect_to_config()
 
     def _test_custom_connection(self):
         base_url = self.base_url_edit.text().strip()
         api_key = self.api_key_edit.text().strip()
         model = self.model_edit.text().strip()
+        full_url = self.full_url_cb.isChecked()
+        display_name = self.display_name_edit.text().strip()[:64]
 
         self._test_seq += 1
         seq = self._test_seq
@@ -625,7 +743,14 @@ class SettingsWindow(QDialog):
         def _worker():
             from llm.client import LLMClient
             try:
-                msg = LLMClient.test_connection(base_url, api_key, model)
+                msg = LLMClient.test_connection(
+                    base_url,
+                    api_key,
+                    model,
+                    full_url=full_url,
+                )
+                if display_name:
+                    msg = f'连接成功（{display_name}）'
                 self.sig_test_finished.emit(seq, True, msg)
             except Exception as exc:
                 self.sig_test_finished.emit(seq, False, str(exc) or '连接失败')
@@ -704,12 +829,19 @@ class SettingsWindow(QDialog):
 
     def _save(self):
         self._collect_to_config()
+        if config.api_mode == 'personal' and config.custom_full_url:
+            try:
+                validate_full_endpoint_url(config.custom_base_url)
+            except ValueError as exc:
+                from PyQt6.QtWidgets import QMessageBox
+                QMessageBox.warning(self, '提示', str(exc))
+                return
         if not config.has_api_access:
             from PyQt6.QtWidgets import QMessageBox
             if config.api_mode == 'platform':
                 msg = '请先输入激活码完成平台 API 激活，或切换为自定义 AI 模型。'
             else:
-                msg = '请填写完整的 Base URL、API Key 和 Model 名称。'
+                msg = '请填写完整的自定义请求地址、模型 ID 和 API 密钥。'
             QMessageBox.warning(self, '提示', msg)
             return
         self._closed = True
